@@ -30,9 +30,17 @@ Ground rules carried over from M4 (each one cost real time there):
      internet and flows into the LLM's context, so treat it as a prompt
      injection surface (see guardrails.py).
 
-Suggested build order (thin plumbing first, composed pieces last):
-  config.py (done) -> llm.py -> mcp_tools.py (+ annotations in mcp_server)
-  -> prompts.py -> state.py -> graphs/react.py -> cli.py -> tests/agent
-  -> evals/agent -> guardrails.py -> memory.py -> graphs/plan_execute.py
-  -> graphs/supervisor.py -> compare the three graphs with the eval harness.
+Feature plan: docs/M5_agent_features.md. Each graph serves one feature
+(F1 Movie Night Picker = react, F2 Filmography Deep-Dive = plan_execute,
+F3 Taste Profile & Library Curator = supervisor) and is evaluated on that
+feature's task shape, against a ReAct baseline, not on one generic set.
+
+Build order (thin plumbing first, composed pieces last):
+  config.py, llm.py, mcp_tools.py (+ annotations in mcp_server), prompts v1
+  (all done) -> graphs/react.py (agent node done; tools node + loop next)
+  -> cli.py Pass 2 -> F1 evals -> F1 backend filters (runtime/year)
+  -> memory.py -> guardrails.py -> all tools to ReAct
+  -> F2 backend tools -> graphs/plan_execute.py -> F2 evals
+  -> F3 backend tools -> graphs/supervisor.py -> F3 evals
+  -> per-feature comparison write-up (optional: router in front).
 """

@@ -12,6 +12,7 @@ silently reusing one for the other.
 
 import os
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,7 +25,7 @@ class Settings(BaseSettings):
     mcp_timeout_seconds: float = 30.0
 
     llm_provider: str = "openai"  # ChatOpenAI; works for direct OpenAI or Azure
-    llm_api_key: str = ""
+    llm_api_key: SecretStr = SecretStr("")  # OpenAI or Azure key, not LangSmith's
     cheap_model: str = ""  # search/routing steps; same model as strong_model
     strong_model: str = ""  # recommendation reasoning; same model as cheap_model
 

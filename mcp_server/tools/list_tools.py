@@ -9,6 +9,7 @@ requirement — just don't add a retry to the client method backing this one.
 """
 
 from typing import Annotated, cast
+from mcp.types import ToolAnnotations
 from pydantic import Field
 from typing_extensions import TypedDict
 from mcp_instance import mcp
@@ -25,7 +26,9 @@ class CreateListResult(TypedDict):
     description: str | None
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False),
+)
 def create_list(
     name: Annotated[str, Field(description="The name of the list")],
     description: Annotated[
@@ -53,7 +56,9 @@ class ListDetailOut(TypedDict):
     items: list[ListItemOut]
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True),
+)
 def add_to_list(
     list_id: Annotated[
         int, Field(description="The id of the list to add the title to")

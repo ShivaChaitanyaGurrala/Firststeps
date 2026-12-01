@@ -42,6 +42,7 @@ from mcp_types import CreateMessageResult, SamplingMessage, TextContent
 from mcp.server.mcpserver import Context, Resolve, Sample
 
 from mcp_instance import mcp
+from mcp.types import ToolAnnotations
 from http_client import DataServiceClient
 from mcp.server.mcpserver.exceptions import ToolError
 from errors import DataServiceError
@@ -94,7 +95,9 @@ class BlurbResult(TypedDict):
     model: str
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=True),
+)
 def generate_watchlist_blurb(
     sampled: Annotated[CreateMessageResult, Resolve(_sample_blurb)],
 ) -> BlurbResult:

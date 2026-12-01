@@ -16,6 +16,7 @@ from pydantic import Field
 from typing_extensions import TypedDict
 
 from mcp_instance import mcp
+from mcp.types import ToolAnnotations
 from http_client import DataServiceClient
 from mcp.server.mcpserver.exceptions import ToolError
 from errors import DataServiceError
@@ -40,7 +41,9 @@ class SyncStatusResult(TypedDict):
     runs: list[SyncRunOut]
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=True),
+)
 def sync_status(
     run_id: Annotated[
         int | None, Field(default=None, description="The ID of the sync run to check.")
@@ -60,7 +63,9 @@ class TriggerSyncResult(TypedDict):
     status: str
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, open_world_hint=True),
+)
 def trigger_sync(
     run_type: Annotated[
         Literal["bulk_seed", "daily_sync"],

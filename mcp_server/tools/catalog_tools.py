@@ -10,6 +10,7 @@ from collections import Counter
 from typing import Annotated, Literal, cast
 
 
+from mcp.types import ToolAnnotations
 from pydantic import Field
 from typing_extensions import TypedDict
 
@@ -33,7 +34,9 @@ class SearchTitlesResult(TypedDict):
     results: list[TitleHit]
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=True),
+)
 def search_titles(
     query: Annotated[
         str, Field(description="Free-text term matched against the movie title.")
@@ -92,7 +95,9 @@ class TitleDetails(TypedDict):
     crew: list[CrewHit]
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=True),
+)
 def get_title_details(
     title_id: Annotated[int, Field(description="The TMDB id of the movie.")],
     include_cast_crew: Annotated[
@@ -127,7 +132,9 @@ class RecommendationsResult(TypedDict):
     results: list[RecommendationHit]
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=True),
+)
 def get_recommendations(
     based_on: Annotated[
         Literal["watchlist", "genre"],

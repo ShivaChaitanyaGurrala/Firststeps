@@ -1,11 +1,26 @@
 """Graph 1: ReAct. The model reasons, calls a tool, sees the result, and
 repeats until it can answer. Simplest architecture, and the baseline the
 other two must beat to justify their extra structure.
+
+Feature: F1 Movie Night Picker (docs/M5_agent_features.md), e.g. "under 2.5
+hours, no horror, reviewers say it's genuinely funny". Fits ReAct because
+each step depends on the last result (which candidates, relax and retry).
+Also the BASELINE run on F2/F3 cases.
+
+Measure tool calls before and after the planned runtime/year filters on
+search_titles: without them the agent needs one get_title_details call per
+candidate (the tool-granularity lesson).
 """
 
 from typing import Any
 
+from langchain_core.messages import SystemMessage
 from langchain_core.tools import BaseTool
+from langgraph.graph import END, START, StateGraph
+
+from agent.llm import get_llm
+from agent.prompts import get_system_prompt
+from agent.state import AgentState
 
 
 def build_graph(tools: list[BaseTool]) -> Any:
@@ -27,4 +42,33 @@ def build_graph(tools: list[BaseTool]) -> Any:
        what the prebuilt one gives you and what it hides.
     Then register it: GRAPHS["react"] = build_graph in graphs/__init__.py.
     """
-    raise NotImplementedError
+    model_with_tools = get_llm("cheap").bind_tools(
+        tools
+    )  # using cheap for now and upon evaluataion we can change it to strong if needed
+    system_prompt = get_system_prompt()
+
+    async def agent_node(state: AgentState) -> dict[str, Any]:
+        """Call the model on the system prompt + the WHOLE conversation so far
+        (user turns, earlier AIMessages with tool_calls, ToolMessages with
+        results), and return a state update that appends its AIMessage.
+
+        The system prompt is prepended per call, not stored in state, so it
+        isn't re-saved every turn once a checkpointer exists.
+        """
+        response = await model_with_tools.ainvoke(
+            [SystemMessage(content=system_prompt), *state["messages"]]
+        )
+        # Keep the whole AIMessage (not .content): its tool_calls drive the
+        # conditional edge and ToolNode. add_messages appends it.
+        return {"messages": [response]}
+
+    # TODO(you): wire the graph.
+    #   graph = StateGraph(AgentState)
+    #   add the "agent" node, START -> "agent", and for this first test a
+    #   temporary "agent" -> END edge; then `return graph.compile()`.
+    #   Later: the "tools" node (ToolNode), the conditional edge, tools -> agent.
+    graph = StateGraph(AgentState)
+    graph.add_node("agent", agent_node)
+    graph.add_edge(START, "agent")
+    graph.add_edge("agent", END)
+    return graph.compile()

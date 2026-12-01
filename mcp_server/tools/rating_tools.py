@@ -9,6 +9,7 @@ mcp.server.mcpserver.exceptions.ToolError(str(exc)) — see errors.py.
 from typing import Annotated, TypedDict, cast
 from pydantic import Field
 from mcp_instance import mcp
+from mcp.types import ToolAnnotations
 from http_client import DataServiceClient
 from mcp.server.mcpserver.exceptions import ToolError
 from errors import DataServiceError
@@ -25,7 +26,9 @@ class RateTitleResult(TypedDict):
     title: str
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True),
+)
 def rate_title(
     title_id: Annotated[int, Field(description="The TMDB id of the movie being rated")],
     score: Annotated[int, Field(ge=1, le=10, description="The rating score from 1-10")],

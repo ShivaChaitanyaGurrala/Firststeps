@@ -26,6 +26,7 @@ from pydantic import Field
 from typing_extensions import TypedDict
 
 from mcp_instance import mcp
+from mcp.types import ToolAnnotations
 from rag_client import RagServiceClient
 from mcp.server.mcpserver.exceptions import ToolError
 from errors import DataServiceError
@@ -48,7 +49,9 @@ class SearchReviewsResult(TypedDict):
     results: list[ReviewHit]
 
 
-@mcp.tool()
+@mcp.tool(
+    annotations=ToolAnnotations(read_only_hint=True),
+)
 def search_reviews(
     query: Annotated[
         str,

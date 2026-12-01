@@ -38,7 +38,20 @@ routing), `mcp_tools.py`, `prompts.py` (versioned), `state.py`,
 output), `memory.py`, `graphs/` (react, plan_execute, supervisor) and `cli.py`.
 Its eval harness is `evals/agent/`, built to the same pattern as `evals/rag/`.
 The `agent/__init__.py` docstring holds the ground rules carried over from M4
-and the suggested build order.
+and the build order.
+
+M5 builds one real feature per agent pattern rather than comparing the
+patterns on one generic task set. Full plan:
+[docs/M5_agent_features.md](docs/M5_agent_features.md).
+
+| Feature | Pattern | Example request |
+|---|---|---|
+| F1 Movie Night Picker | ReAct | "Under 2.5 hours, no horror, reviewers say it's genuinely funny" |
+| F2 Filmography / Franchise Deep-Dive | Plan-and-execute (ReAct steps) | "Rank Nolan's films by what reviewers say, save as a list" |
+| F3 Taste Profile & Library Curator | Supervisor (ReAct workers) | "Profile my taste from my ratings, clean my watchlist, build 'Weekend picks'" |
+
+F2 and F3 need new MCP tools (people, filmography, collections, my ratings,
+my lists) and a few new `data_service` filters; the plan lists each gap.
 
 ## Setup
 

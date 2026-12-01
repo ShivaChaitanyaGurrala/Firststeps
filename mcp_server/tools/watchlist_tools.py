@@ -15,6 +15,7 @@ from pydantic import Field
 from typing_extensions import TypedDict
 
 from mcp_instance import mcp
+from mcp.types import ToolAnnotations
 from http_client import DataServiceClient
 from mcp.server.mcpserver.exceptions import ToolError
 from errors import DataServiceError
@@ -30,7 +31,7 @@ class AddToWatchlistResult(TypedDict):
     notes: str | None
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True))
 def add_to_watchlist(
     title_id: Annotated[int, Field(description="The TMDB id of the movie to add")],
     notes: Annotated[
@@ -49,7 +50,7 @@ class RemoveFromWatchlistResult(TypedDict):
     success: bool
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=True))
 def remove_from_watchlist(
     watchlist_id: Annotated[
         int, Field(description="The watchlist entry's own id (not the title id)")
@@ -75,7 +76,7 @@ class ListWatchlistResult(TypedDict):
     items: list[WatchlistHit]
 
 
-@mcp.tool()
+@mcp.tool(annotations=ToolAnnotations(read_only_hint=True))
 def list_watchlist() -> ListWatchlistResult:
     """Lists everything currently on the watchlist."""
     try:

@@ -1,10 +1,24 @@
-"""The three agent architectures M5 compares on the SAME tools, prompt and
-eval set, so the comparison is about structure, not about accidental setup
-differences. Add a graph here once it exists and cli.py / evals pick it up.
+"""The three agent architectures, one per M5 feature
+(docs/M5_agent_features.md):
+  react        -> F1 Movie Night Picker (interactive, step-by-step)
+  plan_execute -> F2 Filmography / Franchise Deep-Dive (predictable jobs)
+  supervisor   -> F3 Taste Profile & Library Curator (cross-area + writes)
+
+They are NOT ranked on one generic eval set (each pattern targets a
+different task shape). Each is evaluated on its own feature's cases and
+against a ReAct baseline on those same cases, with equal budgets.
+
+Shared contract, so cli.py, evals and the M6 UI stay graph-agnostic:
+build_graph(tools) -> compiled graph; input {"messages": [...]}; answer is
+the last message; the same approval-interrupt payload shape. A graph that
+needs special calling code is breaking the contract. Add a graph here once
+it exists and cli.py / evals pick it up.
 """
 
 from collections.abc import Callable
 from typing import Any
+from .react import build_graph as build_react_graph
 
 # name -> builder returning a compiled LangGraph graph
 GRAPHS: dict[str, Callable[..., Any]] = {}
+GRAPHS["react"] = build_react_graph

@@ -10,10 +10,14 @@ graph node says `get_llm("cheap")` and swapping a provider or model is a
 from typing import Literal
 
 from langchain_core.language_models.chat_models import BaseChatModel
+from langchain_openai.chat_models import ChatOpenAI
+from agent.config import settings
+from functools import lru_cache
 
 Role = Literal["cheap", "strong"]
 
 
+@lru_cache(maxsize=2)
 def get_llm(role: Role) -> BaseChatModel:
     """Return the chat model for `role`, built from config.settings.
 
@@ -35,6 +39,12 @@ def get_llm(role: Role) -> BaseChatModel:
     both go through ChatOpenAI, Azure just adds `base_url`/a different
     api_key source. Decide when you have the actual account to use.
 
+    API: uses OpenAI's Responses API (`use_responses_api=True`), the newer
+    endpoint (/v1/responses), not Chat Completions (/v1/chat/completions).
+    gpt-6-luna only accepts function tools together with reasoning_effort on
+    the Responses API. Don't remove it: graphs bind tools.
+
+    VERIFIED: "low" and "high" both work for gpt-6-luna (live, 2026-11-28).
     CAUTION: "low"/"medium"/"high"/"xhigh" are LangChain's documented
     `reasoning_effort` values for OpenAI reasoning models generally. Verify
     gpt-6-luna accepts these exact strings (and what its top tier is
@@ -59,4 +69,25 @@ def get_llm(role: Role) -> BaseChatModel:
        effort is the comparability knob now; keep it fixed across runs the
        same way temperature would have been.
     """
-    raise NotImplementedError
+    map_role = {
+        "cheap": (settings.cheap_model, settings.cheap_reasoning_effort),
+        "strong": (settings.strong_model, settings.strong_reasoning_effort),
+    }
+    if role not in map_role:
+        raise ValueError(f"Unknown role: {role}. Must be 'cheap' or 'strong'.")
+    model_name, reasoning_effort = map_role[role]
+    if not model_name:
+        raise ValueError(f"Model name for role '{role}' is not set in settings.")
+
+    return ChatOpenAI(
+        model=model_name,
+        reasoning_effort=reasoning_effort,
+        timeout=settings.llm_timeout_seconds,
+        max_retries=settings.llm_max_retries,
+        api_key=settings.llm_api_key or None,
+        # REQUIRED for tool calling: gpt-6-luna rejects tools + reasoning_effort
+        # on /v1/chat/completions (400, "use /v1/responses or set
+        # reasoning_effort to 'none'"). Found 2026-12-01 when the ReAct graph
+        # first bound tools; the plain "say hi" check passed without tools.
+        use_responses_api=True,
+    )

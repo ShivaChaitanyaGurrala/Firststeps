@@ -9,8 +9,12 @@ different task shape). Each is evaluated on its own feature's cases and
 against a ReAct baseline on those same cases, with equal budgets.
 
 Shared contract, so cli.py, evals and the M6 UI stay graph-agnostic:
-build_graph(tools) -> compiled graph; input {"messages": [...]}; answer is
-the last message; the same approval-interrupt payload shape. A graph that
+build_graph(tools, *, checkpointer=None) -> compiled graph; input
+{"messages": [...]}; answer is the last message; the same approval-interrupt
+payload shape. Pass a checkpointer only when running a pattern standalone;
+inside router.py's parent graph it is a subgraph and inherits the parent's
+checkpointer. Private state keys (plan, next_worker) must not collide with
+the parent's `messages`/`route`. A graph that
 needs special calling code is breaking the contract. Add a graph here once
 it exists and cli.py / evals pick it up.
 """

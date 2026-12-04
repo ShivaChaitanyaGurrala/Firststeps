@@ -163,9 +163,10 @@ user request ──→├─ predictable multi-step job ───→ Plan-and-ex
 All three keep the shared graph contract: `GRAPHS[name](tools)` returns a
 compiled graph; input `{"messages": [...]}`; answer = last message (later a
 validated `FinalAnswer`); same approval-interrupt payload shape. `cli.py`,
-`evals/agent` and the M6 UI stay graph-agnostic. A later **router** (cheap
-classifier in front, Anthropic's "routing" workflow) can pick the graph
-automatically; until then the caller picks with `--graph`.
+`evals/agent` and the M6 UI stay graph-agnostic. The **router**
+(`graphs/router.py`, Anthropic's "routing" workflow) is the parent graph
+and the three patterns are its subgraphs; `--graph` forces a route,
+skipping the classifier (useful for baselines and evals).
 
 ## Evaluation design
 
@@ -180,23 +181,44 @@ automatically; until then the caller picks with `--graph`.
 - Deterministic evaluators first (tool selection, approval, injection),
   LLM-judged answer quality second.
 
+## "Building effective agents", applied as we build (decided 2026-12-02)
+
+Not deferred to the end, so nothing gets redone:
+
+| Principle | Where it lands |
+|---|---|
+| Routing | `graphs/router.py` parent graph, built right after the F1 loop with one route; the three patterns are its subgraphs. LLM classifier added when F2 exists. |
+| Workflows vs agents | F2 per-title steps = parallelization workflow (`Send` fan-out), not an LLM call per step; agentic only where the path is unknown. |
+| Tool design (ACI) | F1: runtime/year filters + a tool-description pass (facts vs opinions vs people vs my library). Every new tool after that gets the same pass. |
+| Transparency | `cli.py` Pass 2 streams every hop, including the route taken. |
+| Stopping conditions | `within_budget` on every graph (step 3). |
+| Start simple, measure | ReAct baseline at equal budgets for every feature. |
+
+Graph contract change: `build_graph(tools, *, checkpointer=None)`. Only the
+outermost compiled graph gets a checkpointer; subgraphs inherit it.
+
 ## Build order
 
-1. **F1 / ReAct** (in progress): tools node + conditional edge + loop →
-   `cli.py` Pass 2 → first F1 eval cases → runtime/year filters (backend) →
+1. **F1 / ReAct** (in progress): tools node + conditional edge + loop,
+   `checkpointer` parameter on `build_graph`.
+2. **Router shell + CLI**: `router.py` stage 1 (one route, ReAct as a
+   subgraph, the only checkpointer: `InMemorySaver` for now) → `cli.py`
+   Pass 2 (multi-turn with a thread_id, streaming, shows the route) → first
+   F1 eval cases → runtime/year filters + tool-description pass (backend) →
    re-measure.
-2. **Guardrails + memory**: `memory.py` checkpointer → `approval_node`
+3. **Guardrails + memory**: durable checkpointer decision → `approval_node`
    (per-call) → `within_budget` → `wrap_untrusted` → give ReAct all tools.
-3. **F2 backend**: `search_people`, `get_person_filmography`, collection
+4. **F2 backend**: `search_people`, `get_person_filmography`, collection
    filter, `list_lists`/`get_list`.
-4. **F2 / plan_execute**: state, planner, executor subgraph, replan,
-   plan-level approval, F2 eval cases.
-5. **F3 backend**: `list_ratings`, `remove_from_list` (+ optional
+5. **F2 / plan_execute**: state, planner, parallel executor (`Send`),
+   replan, plan-level approval, F2 eval cases. Then **router stage 2**: LLM
+   classifier + routing eval cases.
+6. **F3 backend**: `list_ratings`, `remove_from_list` (+ optional
    ratings-based recommendations).
-6. **F3 / supervisor**: partition, supervisor routing, workers, injection
-   eval.
-7. **Compare** per feature, write up results in the README (same style as
-   M4's experiments section). Optional: router.
+7. **F3 / supervisor**: partition, supervisor routing, workers, injection
+   eval; add the third route.
+8. **Compare** per feature, write up results in the README (same style as
+   M4's experiments section).
 
 ## Open decisions (not decided on purpose)
 

@@ -17,13 +17,14 @@ from typing import Any
 from langchain_core.messages import SystemMessage
 from langchain_core.tools import BaseTool
 from langgraph.graph import END, START, StateGraph
+from langgraph.prebuilt import ToolNode, tools_condition
 
 from agent.llm import get_llm
 from agent.prompts import get_system_prompt
 from agent.state import AgentState
 
 
-def build_graph(tools: list[BaseTool]) -> Any:
+def build_graph(tools: list[BaseTool], *, checkpointer: Any = None) -> Any:
     """Build and compile the ReAct graph.
 
     TODO(you): build it BY HAND with `StateGraph(AgentState)` first, so you
@@ -36,8 +37,9 @@ def build_graph(tools: list[BaseTool]) -> Any:
        your own) to `tools` or END, and `tools` -> agent. Put
        guardrails.approval_node between agent and tools, and end the turn
        when guardrails.within_budget returns False.
-    4. Return `graph.compile(checkpointer=memory.get_checkpointer())`, with
-       run metadata from config.agent_config_snapshot().
+    4. Return graph.compile(checkpointer=checkpointer). The caller passes
+       memory.get_checkpointer() only when this graph is the outermost one;
+       as a router subgraph it inherits the parent's.
     5. Only once it works, rebuild it with the prebuilt agent and write down
        what the prebuilt one gives you and what it hides.
     Then register it: GRAPHS["react"] = build_graph in graphs/__init__.py.
@@ -62,13 +64,10 @@ def build_graph(tools: list[BaseTool]) -> Any:
         # conditional edge and ToolNode. add_messages appends it.
         return {"messages": [response]}
 
-    # TODO(you): wire the graph.
-    #   graph = StateGraph(AgentState)
-    #   add the "agent" node, START -> "agent", and for this first test a
-    #   temporary "agent" -> END edge; then `return graph.compile()`.
-    #   Later: the "tools" node (ToolNode), the conditional edge, tools -> agent.
     graph = StateGraph(AgentState)
     graph.add_node("agent", agent_node)
+    graph.add_node("tools", ToolNode(tools))
     graph.add_edge(START, "agent")
-    graph.add_edge("agent", END)
-    return graph.compile()
+    graph.add_conditional_edges("agent", tools_condition, {"tools": "tools", END: END})
+    graph.add_edge("tools", "agent")
+    return graph.compile(checkpointer=checkpointer)

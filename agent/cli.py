@@ -76,13 +76,10 @@ async def chat(graph_name: str) -> None:
         # config (thread_id) goes in config=, and only matters once a
         # checkpointer exists.
         out = await app.ainvoke({"messages": [("user", "what is Inception about?")]})
-        print("Graph output:", out["messages"][-1].tool_calls)
-        for tool in tools:
-            print(f"Tool Name: {tool.name}, is_mutating: {is_mutating(tool)}")
-        ainvoke_tool = next((t for t in tools if t.name == "search_titles"), None)
-        if ainvoke_tool:
-            result = await ainvoke_tool.ainvoke({"query": "Inception"})
-            print(f"search_titles result: {result}")
+        # for m in out["messages"]:
+        # m.pretty_print()
+        print("=== final response ===")
+        print(out["messages"][-1].text)  # the last message is the final answer
 
 
 def main() -> None:

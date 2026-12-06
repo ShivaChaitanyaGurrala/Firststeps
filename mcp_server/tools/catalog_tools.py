@@ -39,7 +39,15 @@ class SearchTitlesResult(TypedDict):
 )
 def search_titles(
     query: Annotated[
-        str, Field(description="Free-text term matched against the movie title.")
+        str,
+        Field(
+            description=(
+                "The movie title as the user said it. Matching is fuzzy: "
+                "punctuation, spacing and small typos don't matter "
+                "('avengers endgame', 'spiderman'), and the best match comes "
+                "first. Send the title only, not years or genres."
+            )
+        ),
     ],
     limit: Annotated[
         int, Field(default=10, ge=1, le=50, description="Max results to return.")
@@ -53,7 +61,10 @@ def search_titles(
         ),
     ] = 0,
 ) -> SearchTitlesResult:
-    """Search the local movie catalog by title text."""
+    """Find movies in the local catalog by title and get their ids. Use this
+    first whenever the user names a movie: the other catalog tools need the
+    id it returns. An empty result means the catalog really has no such
+    title."""
     try:
         response = _client.search_titles(query, limit, offset)
     except DataServiceError as exc:

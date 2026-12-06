@@ -1,6 +1,20 @@
+from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from data_service.models.catalog import Genre, Title
+
+# Title search uses Postgres pg_trgm (CREATE EXTENSION pg_trgm; see init_db).
+# word_similarity(q, title) scores how well q matches the best-matching run
+# of words in the title, ignoring punctuation and case: "Avengers Endgame"
+# -> "Avengers: Endgame" = 1.0, "spiderman brand new day" -> "Spider-Man:
+# Brand New Day" = 0.81, typo "incepshun" -> "Inception" = 0.50.
+# 0.5 keeps one-typo matches; below it, noise grows fast (measured on the
+# seeded catalog 2026-12-04). Short single words are the weak spot ("nolan"
+# also scores 0.5 against "No Way Home"); ranking by score keeps real
+# matches first. 1,500 titles: no trigram index needed yet; add a GIN
+# gin_trgm_ops index on titles.title (and switch to the `<%` operator,
+# which uses it) if the catalog grows large.
+TITLE_MATCH_THRESHOLD = 0.5
 from data_service.schemas.catalog import CastMemberOut, CrewMemberOut, GenreOut, TitleDetail
 from data_service.services.exceptions import TitleNotFoundError
 
@@ -17,11 +31,21 @@ def list_titles(
     query = db.query(Title)
     if genre:
         query = query.join(Title.genres).filter(Genre.name.ilike(genre))
-    if q:
-        query = query.filter(Title.title.ilike(f"%{q}%"))
-
     sort_column = getattr(Title, sort)
-    query = query.order_by(sort_column.desc() if sort != "title" else sort_column.asc())
+    sort_order = sort_column.desc() if sort != "title" else sort_column.asc()
+
+    if q:
+        score = func.word_similarity(q, Title.title)
+        # Substring match kept as well, so a short fragment ("incep") still
+        # matches even when its trigram score is under the threshold.
+        query = query.filter(
+            or_(Title.title.ilike(f"%{q}%"), score >= TITLE_MATCH_THRESHOLD)
+        )
+        # With a search term, relevance comes first; `sort` breaks ties
+        # (e.g. the several "Avengers: ..." titles that all score 0.53).
+        query = query.order_by(score.desc(), sort_order)
+    else:
+        query = query.order_by(sort_order)
 
     return query.offset(offset).limit(limit).all()
 

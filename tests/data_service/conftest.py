@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 
 from data_service.config import settings
 from data_service.db import get_db
+from data_service.init_db import create_extensions
 from data_service.main import app
 from data_service.models import Base, Title
 
@@ -16,6 +17,7 @@ TEST_DATABASE_URL = settings.database_url.rsplit("/", 1)[0] + "/tmdb_local_test"
 @pytest.fixture(scope="session")
 def test_engine():
     engine = create_engine(TEST_DATABASE_URL)
+    create_extensions(engine)  # pg_trgm, same as the real DB
     Base.metadata.create_all(bind=engine)
     yield engine
     Base.metadata.drop_all(bind=engine)

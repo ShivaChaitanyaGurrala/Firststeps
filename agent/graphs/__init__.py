@@ -21,8 +21,11 @@ it exists and cli.py / evals pick it up.
 
 from collections.abc import Callable
 from typing import Any
+
 from .react import build_graph as build_react_graph
+from .router import build_router_graph
 
 # name -> builder returning a compiled LangGraph graph
 GRAPHS: dict[str, Callable[..., Any]] = {}
+GRAPHS["router"] = build_router_graph
 GRAPHS["react"] = build_react_graph

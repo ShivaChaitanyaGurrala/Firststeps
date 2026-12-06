@@ -19,6 +19,9 @@ no tools, no loop.
 from typing import Any
 
 from langchain_core.tools import BaseTool
+from langgraph.graph import END, START, StateGraph
+from agent.graphs.react import build_graph
+from agent.state import RouterState
 
 
 def build_router_graph(tools: list[BaseTool], *, checkpointer: Any = None) -> Any:
@@ -48,4 +51,20 @@ def build_router_graph(tools: list[BaseTool], *, checkpointer: Any = None) -> An
        calls `subgraph.ainvoke` and returns the last message). Measure the
        token cost of the next turn both ways.
     """
-    raise NotImplementedError
+    graph = StateGraph(RouterState)
+    graph.add_node("react", build_graph(tools))
+    graph.add_conditional_edges(START, route_request, {"react": "react"})  # stage 1
+    graph.add_edge("react", END)
+    return graph.compile(checkpointer=checkpointer)
+
+
+def route_request(state: RouterState) -> str:
+    """Return the subgraph name to route to.
+
+    TODO(you): stage 1: return "react" for now. Stage 2: call a classifier
+    node that writes `state["route"]` and return it.
+    """
+    # `route` is optional input: a TypedDict key the caller didn't send is
+    # simply absent (KeyError on state["route"]), and None means "let the
+    # router decide". Stage 1 has one path, so both fall back to "react".
+    return state.get("route") or "react"

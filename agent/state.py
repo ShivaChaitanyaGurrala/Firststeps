@@ -8,6 +8,13 @@ from langgraph.graph import MessagesState
 from pydantic import BaseModel
 
 
+class RouterState(MessagesState):
+    """Parent (router) graph state. Shares only `messages` with the pattern
+    subgraphs; their private keys (plan, next_worker) must not appear here."""
+
+    route: str | None
+
+
 class AgentState(MessagesState):
     """`messages` (with the add_messages reducer) comes from MessagesState.
 

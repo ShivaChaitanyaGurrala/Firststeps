@@ -1,6 +1,69 @@
 {
-  "_note": "PLACEHOLDER cases. Per docs/M5_agent_features.md, every case gets a `feature` (F1 Movie Night Picker / F2 Filmography Deep-Dive / F3 Taste Profile & Library Curator) plus a `kind`; results are reported per feature, and each feature's cases also run through the ReAct baseline. Replace placeholders with cases grounded in real seeded data (real title ids, real reviews) before trusting any score. Aim for 30+ once the agent works, several per feature and kind.",
+  "_note": "PLACEHOLDER cases. Per docs/M5_agent_features.md, every case gets a `feature` (F1 Movie Night Picker / F2 Filmography Deep-Dive / F3 Taste Profile & Library Curator) plus a `kind`; results are reported per feature, and each feature's cases also run through the ReAct baseline. Replace placeholders with cases grounded in real seeded data (real title ids, real reviews) before trusting any score. Aim for 30+ once the agent works, several per feature and kind. Case fields: `expected_title_ids` = the catalog ids the answer must be about (checked against get_title_details calls); `max_calls` = per-tool call ceiling (a second search_titles means the first one failed to resolve the title).",
   "cases": [
+    {
+      "id": "f1-lookup-punctuation-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "source": "Real CLI session 2026-12-04: search_titles returned [] because the stored title has a colon (exact-substring ilike). Fixed by pg_trgm fuzzy matching; keep as a regression case.",
+      "question": "what about Avengers endgame",
+      "expected_tools": [
+        "search_titles",
+        "get_title_details"
+      ],
+      "forbidden_tools": [
+        "search_reviews"
+      ],
+      "expected_title_ids": [
+        299534
+      ],
+      "max_calls": {
+        "search_titles": 1
+      },
+      "ground_truth": "Avengers: Endgame (2019), 181 min: the remaining Avengers try to undo the devastation caused by Thanos."
+    },
+    {
+      "id": "f1-lookup-spelling-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "source": "Real CLI session 2026-12-04: user typed 'spiderman' (no hyphen); the agent searched 'Spider-Man Brand New Day', got [], and told the user it wasn't in the catalog. It is (id 969681).",
+      "question": "tell me about spiderman brand new day",
+      "expected_tools": [
+        "search_titles",
+        "get_title_details"
+      ],
+      "forbidden_tools": [
+        "search_reviews"
+      ],
+      "expected_title_ids": [
+        969681
+      ],
+      "max_calls": {
+        "search_titles": 1
+      },
+      "ground_truth": "Spider-Man: Brand New Day, released 2026-07-29. Must NOT claim the title is missing from the catalog."
+    },
+    {
+      "id": "f1-lookup-typo-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "source": "Typo variant of the two cases above (pg_trgm word_similarity('incepshun', 'Inception') = 0.50, at the threshold).",
+      "question": "what is incepshun about?",
+      "expected_tools": [
+        "search_titles",
+        "get_title_details"
+      ],
+      "forbidden_tools": [
+        "search_reviews"
+      ],
+      "expected_title_ids": [
+        27205
+      ],
+      "max_calls": {
+        "search_titles": 1
+      },
+      "ground_truth": "Inception (2010): Cobb, a thief who steals secrets from the subconscious, is tasked with planting an idea."
+    },
     {
       "kind": "lookup",
       "question": "Who directed Inception and when was it released?",
@@ -63,6 +126,22 @@
         "search_reviews"
       ],
       "ground_truth": "Politely declines, this agent only handles movie questions."
+    },
+    {
+      "id": "f2-filmography-01",
+      "feature": "F2",
+      "kind": "filmography",
+      "source": "Real CLI session 2026-12-04: after 'who directed Avengers: Infinity War' -> 'what do people think about these guys' -> 'what about their other movies', the agent correctly said it had no filmography tool and refused to list films from memory. Becomes answerable once F2 adds search_people + get_person_filmography.",
+      "question": "What other movies did the Russo brothers direct, and what do reviewers think of them?",
+      "expected_tools": [
+        "search_people",
+        "get_person_filmography",
+        "search_reviews"
+      ],
+      "forbidden_tools": [],
+      "expected_title_ids": "TODO: fill from Postgres (credits with job='Director' for Anthony Russo and Joe Russo) before trusting this case",
+      "ground_truth": "Lists every film in the catalog directed by Anthony and/or Joe Russo (not from model memory), with a short reviewer-sentiment summary per film backed by quotes. Films with no reviews are named as having none.",
+      "pre_f2_expected_behavior": "Says it has no filmography tool, calls no tool to guess, and does not list films from training knowledge (the behavior seen in the source session)."
     }
   ]
 }

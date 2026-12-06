@@ -10,6 +10,8 @@ backend side, not a shortcut around it.
 """
 
 from typing import Any
+from langgraph.checkpoint.memory import InMemorySaver
+from langgraph.store.memory import InMemoryStore
 
 
 def get_checkpointer() -> Any:
@@ -26,7 +28,7 @@ def get_checkpointer() -> Any:
     4. Decide when a long conversation gets trimmed or summarised so the
        context doesn't grow without bound (LangChain's `trim_messages`).
     """
-    raise NotImplementedError
+    return InMemorySaver()
 
 
 def get_store() -> Any:
@@ -44,4 +46,4 @@ def get_store() -> Any:
     4. Privacy: this is personal data. Note what is stored and how to delete
        it (the M8 security milestone will ask).
     """
-    raise NotImplementedError
+    return InMemoryStore()

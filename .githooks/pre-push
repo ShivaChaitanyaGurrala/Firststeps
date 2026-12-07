@@ -1,0 +1,39 @@
+#!/bin/sh
+# Warn (don't block) when a push changes what docs/slides/project-flow.html
+# shows but doesn't touch the deck itself. See CLAUDE.md "Keep the
+# project-flow slides current". Enable once per clone:
+#   git config core.hooksPath .githooks
+
+DECK="docs/slides/project-flow.html"
+WATCH='^(agent|mcp_server|rag_service|data_service)/.*\.py$|^evals/.*results_.*\.json$|^docs/M5_agent_features\.md$'
+ZERO="0000000000000000000000000000000000000000"
+
+changed=""
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$ZERO" ] && continue  # branch delete
+  if [ "$remote_sha" = "$ZERO" ]; then
+    # New remote branch: compare against whatever the remote already has.
+    range="$local_sha --not --remotes"
+  else
+    range="$remote_sha..$local_sha"
+  fi
+  changed="$changed
+$(git log --name-only --format= $range 2>/dev/null)"
+done
+
+hits=$(printf '%s\n' "$changed" | grep -E "$WATCH" | sort -u)
+[ -z "$hits" ] && exit 0
+
+if printf '%s\n' "$changed" | grep -qx "$DECK"; then
+  exit 0
+fi
+
+echo ""
+echo "pre-push: these pushed files can change what the slides show,"
+echo "but $DECK was not updated:"
+printf '%s\n' "$hits" | sed 's/^/  - /' | head -15
+n=$(printf '%s\n' "$hits" | wc -l)
+[ "$n" -gt 15 ] && echo "  ... and $((n - 15)) more"
+echo "Ask Claude to refresh the deck if it's out of date. (Push continues.)"
+echo ""
+exit 0

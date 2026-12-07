@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en" data-register="blueprint">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TMDB MCP Lab — How the system flows</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='8' fill='%230d1520'/%3E%3Cpath d='M14 32h14l8-12v24l8-12h6' fill='none' stroke='%23ffb547' stroke-width='5'/%3E%3C/svg%3E">
+<script>document.documentElement.classList.add('js');</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: light dark;
+    --font-display: 'IBM Plex Sans Condensed', 'IBM Plex Sans', 'Segoe UI', sans-serif;
+    --font-body: 'IBM Plex Sans', 'Segoe UI', sans-serif;
+    --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+    --bg: #0d1520; --surface: #132031; --border: #22324a; --border-bright: #596b87;
+    --text: #e3ecf5; --text-dim: #92a6bb; --accent: #ffb547; --accent-dim: rgba(255,181,71,.14);
+    --ok: #6fd3a0; --warn: #e8d36a; --risk: #ff7b6b; --info: #7cc0f0;
+    --stage: linear-gradient(color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, color-mix(in srgb, var(--border) 55%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
+  }
+  @media (prefers-color-scheme: light) {
+    :root {
+      --bg: #f2f6fa; --surface: #ffffff; --border: #d6e0ea; --border-bright: #818f9e;
+      --text: #0f1a26; --text-dim: #4d6074; --accent: #a34700; --accent-dim: rgba(163,71,0,.12);
+      --ok: #1c7443; --warn: #776300; --risk: #b0341e; --info: #145f99;
+    }
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: var(--font-body); color: var(--text); background: var(--bg); overflow: hidden; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent-dim); }
+
+  /* ===== ENGINE ===== */
+  .deck { height: 100dvh; overflow-y: auto; scroll-snap-type: y mandatory; scroll-behavior: smooth; }
+  .slide {
+    height: 100dvh; scroll-snap-align: start; overflow: hidden; position: relative; isolation: isolate;
+    display: flex; flex-direction: column; justify-content: center; gap: clamp(16px, 2.5vh, 28px);
+    padding: clamp(40px, 7vh, 88px) clamp(32px, 8vw, 128px);
+    transition: opacity .6s cubic-bezier(.16,1,.3,1), transform .6s cubic-bezier(.16,1,.3,1);
+  }
+  .js .slide { opacity: 0; transform: translateY(32px); }
+  .slide.visible { opacity: 1; transform: none; }
+  .js .slide .reveal { opacity: 0; transform: translateY(12px); transition: opacity .5s, transform .5s; }
+  .slide.visible .reveal { opacity: 1; transform: none; }
+  .slide.visible .reveal:nth-child(2) { transition-delay: .08s; }
+  .slide.visible .reveal:nth-child(3) { transition-delay: .16s; }
+  .slide.visible .reveal:nth-child(4) { transition-delay: .24s; }
+
+  /* ===== DELIVERY CHECK: reduced motion doubles as the fit test ===== */
+  @media (prefers-reduced-motion: reduce) {
+    .deck { scroll-behavior: auto; }
+    .slide, .slide .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+    .slide[data-slide-check] { outline: 4px solid var(--risk); outline-offset: -4px; }
+    .slide[data-slide-check="auto-fit"] { outline-color: var(--accent); }
+    .slide[data-slide-check]::after {
+      content: attr(data-slide-check-label); position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+      z-index: 20; padding: 6px 10px; border-radius: 4px; color: var(--bg); background: var(--risk); font: 600 12px/1.2 var(--font-mono); pointer-events: none;
+    }
+    .slide[data-slide-check="auto-fit"]::after { background: var(--accent); }
+  }
+
+  /* ===== CHROME ===== */
+  .deck-progress { position: fixed; top: 0; left: 0; height: 2px; background: var(--accent); z-index: 100; transition: width .3s; pointer-events: none; }
+  .deck-dots {
+    position: fixed; right: clamp(12px, 2vw, 24px); top: 50%; transform: translateY(-50%); z-index: 100;
+    display: flex; flex-direction: column; align-items: flex-end; gap: 4px; padding: 6px; width: 32px;
+    max-height: min(70dvh, 560px); overflow-y: auto; border-radius: 10px;
+    background: color-mix(in srgb, var(--bg) 70%, transparent); backdrop-filter: blur(6px); transition: width .2s;
+  }
+  .deck-dots:hover, .deck-dots:focus-within { align-items: stretch; width: min(260px, calc(100vw - 32px)); border: 1px solid var(--border); }
+  .deck-dot {
+    display: grid; grid-template-columns: 8px minmax(0,1fr); align-items: center; gap: 0; width: 20px; min-height: 24px;
+    padding: 6px; border: 0; border-radius: 4px; background: transparent; color: var(--text-dim);
+    font: 500 12px/1.2 var(--font-mono); text-align: left; cursor: pointer;
+  }
+  .deck-dot::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .55; justify-self: center; }
+  .deck-dot-label { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; text-overflow: ellipsis; transition: max-width .2s, opacity .2s; }
+  .deck-dots:hover .deck-dot, .deck-dots:focus-within .deck-dot { gap: 10px; width: 100%; }
+  .deck-dots:hover .deck-dot-label, .deck-dots:focus-within .deck-dot-label { max-width: 200px; opacity: 1; }
+  .deck-dot:hover { color: var(--text); }
+  .deck-dot[aria-current="true"] { color: var(--accent); }
+  .deck-dot[aria-current="true"]::before { opacity: 1; transform: scale(1.4); }
+  .deck-dot:focus-visible, .deck-panel__button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .deck-counter, .deck-hints { position: fixed; bottom: clamp(12px, 2vh, 24px); z-index: 100; font: 500 12px var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .deck-counter { right: clamp(16px, 2vw, 28px); }
+  .deck-hints { left: 50%; transform: translateX(-50%); transition: opacity .5s; white-space: nowrap; }
+  .deck-hints.faded { opacity: 0; pointer-events: none; }
+  .deck-overlay { position: fixed; inset: 0; z-index: 200; display: none; place-items: center; padding: 24px; background: rgba(0,0,0,.45); backdrop-filter: blur(4px); }
+  .deck-overlay.open { display: grid; }
+  .deck-panel { width: min(560px, 86vw); max-height: 80dvh; overflow: auto; padding: 16px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); font-family: var(--font-mono); box-shadow: 0 24px 64px rgba(0,0,0,.25); }
+  .deck-panel:focus { outline: none; }
+  .deck-panel__header { margin: 2px 10px 10px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+  .deck-panel__button { display: flex; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 4px; background: transparent; color: inherit; font: 14px/1.3 var(--font-body); text-align: left; cursor: pointer; }
+  .deck-panel__button:hover, .deck-panel__button[aria-current="true"] { background: var(--accent-dim); color: var(--text); }
+  .deck-panel__number { min-width: 22px; font: 500 12px/1.6 var(--font-mono); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+  .deck-help-row { display: flex; justify-content: space-between; gap: 24px; padding: 7px 10px; font-size: 13px; }
+  .deck-help-row kbd { padding: 2px 8px; border: 1px solid var(--border-bright); border-radius: 4px; font: inherit; }
+
+  /* ===== SKIN ===== */
+  .slide { background: var(--stage), var(--bg); }
+  .slide__hero { font: 600 clamp(48px, 8.5vw, 116px)/.95 var(--font-display); letter-spacing: -.02em; text-wrap: balance; max-width: 14ch; }
+  .slide__heading { font: 600 clamp(28px, 3.6vw, 48px)/1.08 var(--font-display); letter-spacing: -.01em; text-wrap: balance; max-width: 34ch; }
+  .slide__body { font-size: clamp(18px, 1.7vw, 22px); line-height: 1.45; color: var(--text-dim); max-width: 60ch; text-wrap: pretty; }
+  .slide__label { font: 600 clamp(12px, 1.2vw, 14px) var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+  .slide__meta { display: flex; flex-wrap: wrap; gap: 24px; padding-top: 16px; border-top: 1px solid var(--border); font: 500 clamp(12px, 1.2vw, 14px) var(--font-mono); color: var(--text-dim); }
+  .slide--title { justify-content: flex-end; }
+  .slide--divider { justify-content: flex-end; }
+  .slide__number { position: absolute; right: clamp(32px, 8vw, 128px); top: 6vh; font: 600 clamp(110px, 20vw, 260px)/.8 var(--font-display); color: var(--accent); opacity: .9; }
+  code, .mono { font-family: var(--font-mono); font-size: .92em; }
+
+  figure { margin: 0; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  figcaption { font-size: clamp(16px, 1.4vw, 19px); color: var(--text-dim); max-width: 75ch; }
+  figcaption b { color: var(--text); font-weight: 600; }
+  .fig svg { width: 100%; height: auto; max-height: 56dvh; display: block; overflow: visible; }
+  .diagram-shell { overflow-x: auto; }
+  .n { fill: var(--surface); stroke: var(--border-bright); stroke-width: 2; }
+  .n.key { stroke: var(--accent); stroke-width: 3; }
+  .n.ext { fill: none; stroke-dasharray: 7 6; }
+  .n.todo { fill: none; stroke-dasharray: 7 6; stroke: var(--border-bright); }
+  .n.store { fill: color-mix(in srgb, var(--info) 10%, var(--surface)); stroke: var(--info); }
+  .frame { fill: none; stroke: var(--border-bright); stroke-width: 1.5; stroke-dasharray: 8 6; }
+  .t { fill: var(--text); font: 600 24px var(--font-mono); }
+  .t.sm { font-size: 20px; }
+  .t.dim { fill: var(--text-dim); }
+  .s { fill: var(--text-dim); font: 400 18px var(--font-body); }
+  .tag { fill: var(--text-dim); font: 600 15px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; }
+  .e { stroke: var(--border-bright); stroke-width: 2.5; fill: none; marker-end: url(#ah); }
+  .e.hot { stroke: var(--accent); stroke-width: 3.5; marker-end: url(#ahh); }
+  .e.dash { stroke-dasharray: 7 6; }
+  .e.ret { stroke-dasharray: 7 6; }
+  .l { fill: var(--text-dim); font: 500 18px var(--font-mono); paint-order: stroke; stroke: var(--bg); stroke-width: 7px; stroke-linejoin: round; }
+  .l.hot { fill: var(--accent); }
+  .life { stroke: var(--border-bright); stroke-width: 1.5; stroke-dasharray: 3 6; }
+  .num { fill: var(--accent); }
+  .numt { fill: var(--bg); font: 700 15px var(--font-mono); text-anchor: middle; }
+  .ah { fill: var(--border-bright); } .ahh { fill: var(--accent); }
+  .dot-done { fill: var(--ok); stroke: var(--ok); stroke-width: 2; }
+  .dot-now { fill: var(--accent-dim); stroke: var(--accent); stroke-width: 4; }
+  .dot-todo { fill: var(--bg); stroke: var(--border-bright); stroke-width: 2; }
+  .bar { fill: var(--border-bright); }
+  .bar.keep { fill: var(--accent); }
+  .bar.rej { fill: none; stroke: var(--risk); stroke-width: 2; stroke-dasharray: 5 4; }
+  .sq { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.5; }
+  .sq.keep { fill: var(--accent); stroke: var(--accent); }
+  .dim-line { stroke: var(--text-dim); stroke-width: 1.5; }
+
+  .tbl { border-collapse: collapse; width: 100%; font-size: clamp(15px, 1.35vw, 18px); }
+  .tbl th { text-align: left; font: 600 13px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); padding: 10px 14px 10px 0; border-bottom: 1px solid var(--border-bright); }
+  .tbl td { padding: 12px 14px 12px 0; border-bottom: 1px solid var(--border); vertical-align: top; line-height: 1.35; }
+  .tbl td:first-child { font-family: var(--font-mono); font-weight: 600; white-space: nowrap; }
+  .tbl .no { color: var(--risk); }
+  .chip { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid currentColor; border-radius: 3px; font: 600 12px/1.5 var(--font-mono); letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+  .chip.ok { color: var(--ok); } .chip.warn { color: var(--warn); } .chip.risk { color: var(--risk); } .chip.info { color: var(--info); } .chip.now { color: var(--accent); }
+  .chip.ok::before { content: '●'; } .chip.now::before { content: '◐'; } .chip.info::before { content: '○'; } .chip.risk::before { content: '✕'; } .chip.warn::before { content: '△'; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(24px, 4vw, 64px); align-items: start; }
+  .panel h3 { font: 600 14px var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--text-dim); padding-bottom: 10px; border-bottom: 1px solid var(--border-bright); margin-bottom: 6px; }
+  .panel h3 b { color: var(--accent); font-weight: 600; }
+  .toollist { list-style: none; }
+  .toollist li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); font: 500 clamp(15px, 1.4vw, 19px) var(--font-mono); }
+  .toollist li span:last-child { color: var(--text-dim); font: 400 clamp(13px, 1.1vw, 15px) var(--font-body); text-align: right; }
+
+  .slide__kpis { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 1px; background: var(--border); border-block: 1px solid var(--border); }
+  .kpi { background: var(--bg); padding: clamp(14px, 2.4vh, 26px) clamp(12px, 2vw, 24px); min-width: 0; }
+  .slide__kpi-val { font: 600 clamp(36px, 4.6vw, 64px)/1 var(--font-display); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .kpi.hero .slide__kpi-val { color: var(--accent); font-size: clamp(52px, 7.5vw, 104px); }
+  .kpi.hero { grid-row: span 2; display: flex; flex-direction: column; justify-content: flex-end; }
+  .slide__kpi-label { margin-top: 10px; font: 500 clamp(12px, 1.1vw, 14px)/1.4 var(--font-mono); color: var(--text-dim); }
+
+  .tree { font: 500 clamp(15px, 1.4vw, 19px)/1.9 var(--font-mono); list-style: none; }
+  .tree ul { list-style: none; padding-left: 2.2em; border-left: 1.5px solid var(--border-bright); margin-left: .5em; }
+  .tree li { position: relative; }
+  .tree .rt { color: var(--text-dim); font-weight: 400; margin-left: 10px; font-size: .85em; }
+  .tree .hl { color: var(--accent); }
+
+  .steps { list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 clamp(24px, 4vw, 56px); counter-reset: s; }
+  .steps li { display: grid; grid-template-columns: 2.2em 1fr auto; gap: 12px; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--border); font-size: clamp(15px, 1.35vw, 18px); line-height: 1.35; }
+  .steps li > b { font: 600 1.1em var(--font-mono); color: var(--text-dim); }
+  .steps li.now > b { color: var(--accent); }
+  .steps li small { display: block; color: var(--text-dim); font-size: .88em; margin-top: 2px; }
+
+  .bul { list-style: none; display: grid; gap: 12px; max-width: 70ch; }
+  .bul li { padding-left: 1.4em; position: relative; font-size: clamp(17px, 1.6vw, 21px); line-height: 1.4; }
+  .bul li::before { content: '—'; position: absolute; left: 0; color: var(--accent); }
+  .bul li small { color: var(--text-dim); font-size: .85em; }
+  ol.bul { counter-reset: n; }
+  ol.bul li::before { counter-increment: n; content: counter(n); font: 600 .9em var(--font-mono); top: .1em; }
+
+  @media (max-height: 700px) { .slide { gap: 12px; } .fig svg { max-height: 50dvh; } .tbl td { padding: 7px 12px 7px 0; } .steps li { padding: 6px 0; } }
+  @media (max-height: 600px) { .slide { padding: 24px clamp(24px, 6vw, 64px); } .slide__number { display: none; } .slide__body.opt { display: none; } }
+  @media (max-height: 500px) { .deck-dots { display: none; } }
+  @media (max-width: 768px) { .fig svg { min-width: 720px; } .cols, .steps { grid-template-columns: 1fr; } .slide__kpis { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ah" viewBox="0 0 16 16" refX="14" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="ah" d="M0,2 L15,8 L0,14 z"/></marker>
+    <marker id="ahh" viewBox="0 0 16 16" refX="14" refY="8" markerWidth="18" markerHeight="18" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="ahh" d="M0,2 L15,8 L0,14 z"/></marker>
+  </defs>
+</svg>
+<div class="deck">
+
+  <section class="slide slide--title">
+    <p class="slide__label reveal">TMDB MCP Lab · project flow · Dec 2026</p>
+    <h1 class="slide__hero reveal">One movie question crosses four services</h1>
+    <p class="slide__body reveal">How a question becomes an answer, how data gets in, how each change is measured, and what M5 builds next.</p>
+    <p class="slide__meta reveal"><span>data_service</span><span>rag_service</span><span>mcp_server</span><span>agent</span></p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">The agent sees only MCP tools; each service owns one store</h2>
+    <figure class="fig reveal">
+      <div class="diagram-shell">
+      <svg viewBox="0 0 1300 600" role="img" aria-label="System architecture">
+        <rect class="n" x="20" y="250" width="140" height="90" rx="4"/>
+        <text class="t" x="40" y="292">You</text><text class="s" x="40" y="320">cli.py REPL</text>
+
+        <rect class="n key" x="220" y="230" width="230" height="130" rx="4"/>
+        <text class="t" x="240" y="272">agent</text><text class="s" x="240" y="302">router → ReAct</text><text class="s" x="240" y="330">LangGraph · gpt-6-luna</text>
+
+        <rect class="n" x="600" y="230" width="230" height="130" rx="4"/>
+        <text class="t" x="620" y="272">mcp_server</text><text class="s" x="620" y="302">13 tools</text><text class="s" x="620" y="330">:8010 Streamable HTTP</text>
+
+        <rect class="n ext" x="910" y="10" width="200" height="60" rx="4"/>
+        <text class="t sm" x="930" y="48">TMDB API</text>
+
+        <rect class="n" x="910" y="120" width="200" height="90" rx="4"/>
+        <text class="t" x="928" y="160">data_service</text><text class="s" x="928" y="190">:8000 FastAPI</text>
+
+        <rect class="n" x="910" y="380" width="200" height="90" rx="4"/>
+        <text class="t" x="928" y="420">rag_service</text><text class="s" x="928" y="450">:8020 FastAPI</text>
+
+        <rect class="n store" x="1150" y="120" width="140" height="90" rx="4"/>
+        <text class="t" x="1166" y="160">Postgres</text><text class="s" x="1166" y="190">:5432</text>
+
+        <rect class="n store" x="1150" y="380" width="140" height="90" rx="4"/>
+        <text class="t" x="1166" y="420">Chroma</text><text class="s" x="1166" y="450">:8001</text>
+
+        <rect class="n ext" x="910" y="515" width="200" height="60" rx="4"/>
+        <text class="t sm" x="922" y="552">Voyage·Cohere</text>
+
+        <rect class="n ext" x="220" y="480" width="230" height="70" rx="4"/>
+        <text class="t sm" x="240" y="522">LangSmith</text>
+
+        <path class="e" d="M160,295 L218,295"/>
+        <path class="e hot" d="M450,295 L598,295"/><text class="l hot" x="468" y="280">tools/call</text>
+        <path class="e" d="M830,262 L908,178"/><text class="l" x="752" y="222">GET /titles</text>
+        <path class="e" d="M830,328 L908,412"/><text class="l" x="752" y="392">GET /search</text>
+        <path class="e" d="M1110,165 L1148,165"/>
+        <path class="e" d="M1110,425 L1148,425"/>
+        <path class="e" d="M1010,70 L1010,118"/><text class="l" x="1022" y="100">seed · sync</text>
+        <path class="e" d="M1010,470 L1010,513"/><text class="l" x="1022" y="498">embed · rerank</text>
+        <path class="e dash" d="M960,378 L960,212"/><text class="l" x="972" y="300">GET /reviews (ingest)</text>
+        <path class="e dash" d="M335,360 L335,478"/><text class="l" x="347" y="425">traces</text>
+      </svg>
+      </div>
+      <figcaption>The <b>hot path</b> is agent → mcp_server. Dashed boxes are outside services. rag_service calls data_service only at ingest time, not per query.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">M0–M4 are done; M5, the agent, is in progress</h2>
+    <figure class="fig reveal">
+      <div class="diagram-shell">
+      <svg viewBox="0 0 1200 270" role="img" aria-label="Roadmap M0 to M11">
+        <line x1="40" y1="120" x2="1160" y2="120" stroke="var(--border-bright)" stroke-width="2"/>
+        <line x1="60" y1="120" x2="550" y2="120" stroke="var(--ok)" stroke-width="4"/>
+        <g font-family="var(--font-mono)">
+          <circle class="dot-done" cx="60" cy="120" r="14"/><circle class="dot-done" cx="158" cy="120" r="14"/><circle class="dot-done" cx="256" cy="120" r="14"/><circle class="dot-done" cx="354" cy="120" r="14"/><circle class="dot-done" cx="452" cy="120" r="14"/>
+          <circle class="dot-now" cx="550" cy="120" r="18"/>
+          <circle class="dot-todo" cx="648" cy="120" r="14"/><circle class="dot-todo" cx="746" cy="120" r="14"/><circle class="dot-todo" cx="844" cy="120" r="14"/><circle class="dot-todo" cx="942" cy="120" r="14"/><circle class="dot-todo" cx="1040" cy="120" r="14"/><circle class="dot-todo" cx="1138" cy="120" r="14"/>
+        </g>
+        <g class="t sm" text-anchor="middle">
+          <text x="60" y="88">M0</text><text x="158" y="88">M1</text><text x="256" y="88">M2</text><text x="354" y="88">M3</text><text x="452" y="88">M4</text><text x="550" y="84" class="l hot" style="font-size:22px;font-weight:700">M5</text><text x="648" y="88" class="dim">M6</text><text x="746" y="88" class="dim">M7</text><text x="844" y="88" class="dim">M8</text><text x="942" y="88" class="dim">M9</text><text x="1040" y="88" class="dim">M10</text><text x="1138" y="88" class="dim">M11</text>
+        </g>
+        <g class="s" text-anchor="middle">
+          <text x="60" y="166">Data</text><text x="158" y="196">MCP v1</text><text x="256" y="166">Transports</text><text x="354" y="196">Hardening</text><text x="452" y="166">RAG</text>
+          <text x="550" y="196" style="fill:var(--accent);font-weight:600">Agent</text>
+          <text x="648" y="166">UI</text><text x="746" y="196">Multi-tenant</text><text x="844" y="166">Security</text><text x="942" y="196">Infra</text><text x="1040" y="166">Evals</text><text x="1138" y="196">Alt lab</text>
+        </g>
+        <text class="l hot" x="550" y="250" text-anchor="middle">you are here</text>
+      </svg>
+      </div>
+      <figcaption><b>Filled</b> = done, <b>ring</b> = in progress, <b>hollow</b> = not started. Stack: FastAPI, Postgres, official MCP SDK, ChromaDB, LangGraph, Streamlit (M6).</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide slide--divider">
+    <span class="slide__number" aria-hidden="true">01</span>
+    <p class="slide__label reveal">The services</p>
+    <h2 class="slide__heading reveal">A service never touches a store it does not own.</h2>
+    <p class="slide__body reveal">This one rule decides where every new module goes. It is the same split a real backend team and AI team would use.</p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">Four services, four owners, one direction of calls</h2>
+    <div class="reveal table-scroll">
+    <table class="tbl">
+      <thead><tr><th>Service</th><th>Owns</th><th>Calls</th><th>Never touches</th></tr></thead>
+      <tbody>
+        <tr><td>data_service</td><td>Postgres: titles, people, credits, reviews, watchlist, ratings, lists, sync runs</td><td>TMDB API (v4 Bearer, retries, 429 backoff)</td><td class="no">—</td></tr>
+        <tr><td>rag_service</td><td>Chroma collection <code>movie_reviews_c700</code>, Voyage and Cohere calls</td><td>data_service <code>GET /reviews</code>, at ingest only</td><td class="no">Postgres</td></tr>
+        <tr><td>mcp_server</td><td>13 tools, response schemas, error normalisation, versioning</td><td>data_service and rag_service, over HTTP</td><td class="no">Any store</td></tr>
+        <tr><td>agent</td><td>Conversation memory (checkpointer), prompts, graphs</td><td>mcp_server only, MCP Streamable HTTP</td><td class="no">Services and stores</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="slide__body reveal opt">Search hits need title, author and rating from Postgres. rag_service copies them into chunk metadata at ingest, so a query never calls back.</p>
+  </section>
+
+  <section class="slide slide--divider">
+    <span class="slide__number" aria-hidden="true">02</span>
+    <p class="slide__label reveal">A query's journey</p>
+    <h2 class="slide__heading reveal">“Is Inception worth it? What do reviewers say?”</h2>
+    <p class="slide__body reveal">The next three slides follow this one question from the CLI to Postgres and Chroma and back.</p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">The agent calls two tools, then writes the answer</h2>
+    <figure class="fig reveal">
+      <div class="diagram-shell">
+      <svg viewBox="0 0 1220 650" role="img" aria-label="Sequence of one query">
+        <g>
+          <rect class="n" x="15" y="15" width="150" height="50" rx="4"/><text class="t sm" x="90" y="47" text-anchor="middle">CLI</text>
+          <rect class="n" x="215" y="15" width="150" height="50" rx="4"/><text class="t sm" x="290" y="47" text-anchor="middle">router</text>
+          <rect class="n key" x="415" y="15" width="150" height="50" rx="4"/><text class="t sm" x="490" y="47" text-anchor="middle">ReAct</text>
+          <rect class="n" x="615" y="15" width="170" height="50" rx="4"/><text class="t sm" x="700" y="47" text-anchor="middle">mcp_server</text>
+          <rect class="n" x="825" y="15" width="170" height="50" rx="4"/><text class="t sm" x="910" y="47" text-anchor="middle">data_service</text>
+          <rect class="n" x="1035" y="15" width="170" height="50" rx="4"/><text class="t sm" x="1120" y="47" text-anchor="middle">rag_service</text>
+        </g>
+        <line class="life" x1="90" y1="65" x2="90" y2="640"/><line class="life" x1="290" y1="65" x2="290" y2="640"/><line class="life" x1="490" y1="65" x2="490" y2="640"/><line class="life" x1="700" y1="65" x2="700" y2="640"/><line class="life" x1="910" y1="65" x2="910" y2="640"/><line class="life" x1="1120" y1="65" x2="1120" y2="640"/>
+
+        <path class="e" d="M90,115 L288,115"/><text class="l" x="104" y="104">message + thread_id</text>
+        <path class="e" d="M290,165 L488,165"/><text class="l" x="304" y="154">route → "react"</text>
+        <path class="e hot" d="M490,215 L698,215"/><text class="l hot" x="504" y="204">search_titles</text>
+        <path class="e" d="M700,265 L908,265"/><text class="l" x="714" y="254">GET /titles?q=</text>
+        <path class="e ret" d="M910,315 L492,315"/><text class="l" x="560" y="304">title id 27205</text>
+        <path class="e hot" d="M490,375 L698,375"/><text class="l hot" x="504" y="364">search_reviews</text>
+        <path class="e" d="M700,425 L1118,425"/><text class="l" x="714" y="414">GET /search?query=…&amp;title_id=</text>
+        <path class="e ret" d="M1120,475 L492,475"/><text class="l" x="640" y="464">8 reranked review chunks</text>
+        <rect class="n" x="430" y="510" width="230" height="56" rx="4"/><text class="s" x="446" y="544">LLM writes the answer</text>
+        <path class="e ret" d="M490,605 L92,605"/><text class="l" x="130" y="594">answer, streamed</text>
+
+        <g><circle class="num" cx="74" cy="115" r="13"/><text class="numt" x="74" y="120">1</text>
+        <circle class="num" cx="474" cy="215" r="13"/><text class="numt" x="474" y="220">2</text>
+        <circle class="num" cx="474" cy="375" r="13"/><text class="numt" x="474" y="380">3</text>
+        <circle class="num" cx="414" cy="538" r="13"/><text class="numt" x="414" y="543">4</text></g>
+      </svg>
+      </div>
+      <figcaption>① router picks the route. ② <code>search_titles</code> resolves the name with pg_trgm fuzzy match. ③ <code>search_reviews</code> runs semantic retrieval. ④ The LLM answers from the tool results. Dashed arrows are returns.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">ReAct loops between the LLM and the tools until no tool call is left</h2>
+    <figure class="fig reveal">
+      <div class="diagram-shell">
+      <svg viewBox="0 0 1000 420" role="img" aria-label="ReAct graph">
+        <circle class="n" cx="70" cy="220" r="38"/><text class="t sm" x="70" y="227" text-anchor="middle">START</text>
+        <rect class="n key" x="180" y="170" width="240" height="100" rx="4"/><text class="t" x="200" y="212">agent</text><text class="s" x="200" y="244">LLM + bound tools</text>
+        <rect class="n" x="600" y="40" width="280" height="100" rx="4"/><text class="t" x="620" y="82">tools</text><text class="s" x="620" y="114">ToolNode · 7 read-only tools</text>
+        <circle class="n" cx="740" cy="350" r="38"/><text class="t sm" x="740" y="357" text-anchor="middle">END</text>
+        <path class="e" d="M108,220 L178,220"/>
+        <path class="e hot" d="M420,195 C510,195 540,115 598,110"/><text class="l hot" x="440" y="150">has tool_calls</text>
+        <path class="e" d="M640,40 C560,0 340,10 310,168"/><text class="l" x="380" y="40">ToolMessage results</text>
+        <path class="e" d="M420,250 C540,330 600,350 700,350"/><text class="l" x="470" y="330">no tool_calls</text>
+        <text class="s" x="200" y="300">cap: max_iterations = 8</text>
+      </svg>
+      </div>
+      <figcaption><code>tools_condition</code> picks the edge. In the eval, one case averages <b>3.7 agent steps</b> and <b>3.1 tool calls</b>. File: <code>agent/graphs/react.py</code>.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">The router is the parent graph; each pattern is a subgraph</h2>
+    <figure class="fig reveal">
+      <div class="diagram-shell">
+      <svg viewBox="0 0 1100 440" role="img" aria-label="Router graph">
+        <rect class="frame" x="20" y="30" width="1060" height="395" rx="4"/>
+        <text class="tag" x="36" y="22">router graph · only checkpointer · InMemorySaver · one thread_id per session</text>
+        <circle class="n" cx="100" cy="228" r="36"/><text class="t sm" x="100" y="235" text-anchor="middle">START</text>
+        <polygon class="n" points="290,168 370,228 290,288 210,228"/><text class="t sm" x="290" y="235" text-anchor="middle">route</text>
+        <rect class="n key" x="520" y="60" width="300" height="90" rx="4"/><text class="t" x="540" y="100">react</text><text class="s" x="540" y="130">F1 Movie Night · live</text>
+        <rect class="n todo" x="520" y="185" width="300" height="90" rx="4"/><text class="t dim" x="540" y="225">plan_execute</text><text class="s" x="540" y="255">F2 Deep-Dive · step 5</text>
+        <rect class="n todo" x="520" y="310" width="300" height="90" rx="4"/><text class="t dim" x="540" y="350">supervisor</text><text class="s" x="540" y="380">F3 Curator · step 7</text>
+        <circle class="n" cx="990" cy="228" r="36"/><text class="t sm" x="990" y="235" text-anchor="middle">END</text>
+        <path class="e" d="M136,228 L208,228"/>
+        <path class="e hot" d="M340,200 C420,120 450,105 518,105"/><text class="l hot" x="380" y="96">stage 1: always</text>
+        <path class="e dash" d="M372,228 L518,228"/>
+        <path class="e dash" d="M340,256 C420,340 450,355 518,355"/><text class="l" x="372" y="320">stage 2: LLM classifier</text>
+        <path class="e" d="M820,105 C900,105 930,170 960,205"/>
+        <path class="e dash" d="M820,230 L952,230"/>
+        <path class="e dash" d="M820,355 C900,355 930,290 960,252"/>
+      </svg>
+      </div>
+      <figcaption>Subgraphs share only <code>messages</code>. Dashed boxes are not built yet. File: <code>agent/graphs/router.py</code>.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">ReAct gets the 7 read-only tools; the 6 that write wait for approval</h2>
+    <div class="cols reveal">
+      <div class="panel">
+        <h3><b>Read-only · 7</b> · given to the agent now</h3>
+        <ul class="toollist">
+          <li><span>search_titles</span><span>fuzzy title lookup</span></li>
+          <li><span>get_title_details</span><span>runtime, genres, credits</span></li>
+          <li><span>get_recommendations</span><span>similar titles</span></li>
+          <li><span>search_reviews</span><span>semantic, via rag_service</span></li>
+          <li><span>list_watchlist</span><span>your watchlist</span></li>
+          <li><span>sync_status</span><span>last sync run</span></li>
+          <li><span>generate_watchlist_blurb</span><span>MCP sampling</span></li>
+        </ul>
+      </div>
+      <div class="panel">
+        <h3>Mutating · 6 · held back</h3>
+        <ul class="toollist">
+          <li><span>add_to_watchlist</span><span>idempotent</span></li>
+          <li><span>remove_from_watchlist</span><span>destructive</span></li>
+          <li><span>rate_title</span><span>destructive (overwrites)</span></li>
+          <li><span>create_list</span><span>not idempotent</span></li>
+          <li><span>add_to_list</span><span>idempotent</span></li>
+          <li><span>trigger_sync</span><span>open world</span></li>
+        </ul>
+      </div>
+    </div>
+    <p class="slide__body reveal opt"><code>is_mutating()</code> reads each tool's MCP <code>ToolAnnotations</code> and fails closed. The write tools come back in step 3, behind <code>approval_node</code>.</p>
+  </section>
+
+  <section class="slide slide--divider">
+    <span class="slide__number" aria-hidden="true">03</span>
+    <p class="slide__label reveal">Data in</p>
+    <h2 class="slide__heading reveal">Three jobs fill Postgres; one job fills Chroma.</h2>
+    <p class="slide__body reveal">Ingest runs offline in batches. Queries only read.</p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">TMDB feeds Postgres; Postgres feeds Chroma through one HTTP endpoint</h2>
+    <figure class="fig reveal">
+      <div class="diagram-shell">
+      <svg viewBox="0 0 1200 540" role="img" aria-label="Ingest pipelines">
+        <text class="tag" x="20" y="22">TMDB → data_service → Postgres</text>
+        <rect class="n ext" x="20" y="40" width="260" height="70" rx="4"/><text class="t sm" x="38" y="72">TMDB ID export</text><text class="s" x="38" y="98">+ /movie/{id}</text>
+        <rect class="n ext" x="20" y="140" width="260" height="70" rx="4"/><text class="t sm" x="38" y="182">/movie/changes</text>
+        <rect class="n ext" x="20" y="240" width="260" height="70" rx="4"/><text class="t sm" x="38" y="282">/movie/{id}/reviews</text>
+        <rect class="n" x="360" y="40" width="250" height="70" rx="4"/><text class="t sm" x="380" y="82">bulk_seed.py</text>
+        <rect class="n" x="360" y="140" width="250" height="70" rx="4"/><text class="t sm" x="380" y="182">daily_sync.py</text>
+        <rect class="n" x="360" y="240" width="250" height="70" rx="4"/><text class="t sm" x="380" y="282">fetch_reviews.py</text>
+        <rect class="n store" x="760" y="40" width="420" height="270" rx="4"/>
+        <text class="t" x="784" y="80">Postgres</text>
+        <text class="s" x="784" y="112">titles · people · credits · genres</text>
+        <text class="s" x="784" y="182">upsert changed ids · sync_runs audit row</text>
+        <text class="s" x="784" y="282">reviews (string id, title denormalised)</text>
+        <path class="e" d="M280,75 L358,75"/><path class="e" d="M610,75 L758,75"/><text class="l" x="620" y="64">1,500 movies</text>
+        <path class="e" d="M280,175 L358,175"/><path class="e" d="M610,175 L758,175"/><text class="l" x="620" y="164">upsert</text>
+        <path class="e" d="M280,275 L358,275"/><path class="e" d="M610,275 L758,275"/><text class="l" x="620" y="264">insert</text>
+
+        <text class="tag" x="300" y="376">rag_service/ingest.py → Chroma</text>
+        <rect class="n" x="20" y="390" width="250" height="80" rx="4"/><text class="t sm" x="38" y="425">GET /reviews</text><text class="s" x="38" y="452">paged from data_service</text>
+        <rect class="n" x="330" y="390" width="250" height="80" rx="4"/><text class="t sm" x="348" y="425">chunk</text><text class="s" x="348" y="452">700 chars, 150 overlap</text>
+        <rect class="n ext" x="640" y="390" width="250" height="80" rx="4"/><text class="t sm" x="658" y="425">Voyage embed</text><text class="s" x="658" y="452">25 reviews per call</text>
+        <rect class="n store" x="950" y="390" width="230" height="80" rx="4"/><text class="t sm" x="968" y="425">Chroma</text><text class="s" x="968" y="452">movie_reviews_c700</text>
+        <path class="e" d="M270,430 L328,430"/><path class="e" d="M580,430 L638,430"/><path class="e" d="M890,430 L948,430"/>
+        <text class="l" x="640" y="510">vectors + title, author, rating metadata</text>
+        <path class="e dash" d="M970,310 L970,342 L145,342 L145,388"/>
+      </svg>
+      </div>
+      <figcaption>Chunk ids are <code>review_id:chunk_index</code>, and ingest skips reviews already present. A new chunk size therefore needs a <b>new collection</b>, not a re-run.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">Retrieval keeps 8 of 20 candidates after a second, sharper ranking</h2>
+    <figure class="fig reveal">
+      <div class="diagram-shell">
+      <svg viewBox="0 0 1180 330" role="img" aria-label="Two-stage retrieval">
+        <rect class="n" x="10" y="100" width="300" height="110" rx="4"/><text class="t sm" x="28" y="138">query</text><text class="s" x="28" y="168">embedded by Voyage</text><text class="s" x="28" y="194">voyage-4-lite</text>
+        <path class="e" d="M310,155 L368,90"/>
+        <text class="tag" x="380" y="30">stage 1 · Chroma vector search · fetch_k = 20</text>
+        <g>
+          <rect class="sq" x="380" y="50" width="30" height="50"/><rect class="sq" x="418" y="50" width="30" height="50"/><rect class="sq" x="456" y="50" width="30" height="50"/><rect class="sq" x="494" y="50" width="30" height="50"/><rect class="sq" x="532" y="50" width="30" height="50"/><rect class="sq" x="570" y="50" width="30" height="50"/><rect class="sq" x="608" y="50" width="30" height="50"/><rect class="sq" x="646" y="50" width="30" height="50"/><rect class="sq" x="684" y="50" width="30" height="50"/><rect class="sq" x="722" y="50" width="30" height="50"/><rect class="sq" x="760" y="50" width="30" height="50"/><rect class="sq" x="798" y="50" width="30" height="50"/><rect class="sq" x="836" y="50" width="30" height="50"/><rect class="sq" x="874" y="50" width="30" height="50"/><rect class="sq" x="912" y="50" width="30" height="50"/><rect class="sq" x="950" y="50" width="30" height="50"/><rect class="sq" x="988" y="50" width="30" height="50"/><rect class="sq" x="1026" y="50" width="30" height="50"/><rect class="sq" x="1064" y="50" width="30" height="50"/><rect class="sq" x="1102" y="50" width="30" height="50"/>
+        </g>
+        <path class="e hot" d="M530,108 L530,182"/><text class="l hot" x="546" y="152">Cohere rerank-v3.5 rescores each chunk against the query</text>
+        <text class="tag" x="380" y="208">stage 2 · rerank_top_n = 8 · sent to the agent</text>
+        <g>
+          <rect class="sq keep" x="380" y="222" width="30" height="50"/><rect class="sq keep" x="418" y="222" width="30" height="50"/><rect class="sq keep" x="456" y="222" width="30" height="50"/><rect class="sq keep" x="494" y="222" width="30" height="50"/><rect class="sq keep" x="532" y="222" width="30" height="50"/><rect class="sq keep" x="570" y="222" width="30" height="50"/><rect class="sq keep" x="608" y="222" width="30" height="50"/><rect class="sq keep" x="646" y="222" width="30" height="50"/>
+        </g>
+        <line class="dim-line" x1="380" y1="292" x2="676" y2="292"/><line class="dim-line" x1="380" y1="284" x2="380" y2="300"/><line class="dim-line" x1="676" y1="284" x2="676" y2="300"/>
+        <text class="l" x="440" y="318">8 kept</text>
+        <line class="dim-line" x1="380" y1="118" x2="380" y2="118"/>
+      </svg>
+      </div>
+      <figcaption>Stage 1 is fast and broad; stage 2 is slow and precise. Raising top_n from 5 to 8 was the biggest single gain in M4, because <b>27 of 76</b> gold reviews had been cut by the reranker.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide slide--divider">
+    <span class="slide__number" aria-hidden="true">04</span>
+    <p class="slide__label reveal">Measuring</p>
+    <h2 class="slide__heading reveal">A change is kept only if the eval says it helped.</h2>
+    <p class="slide__body reveal">Two harnesses: RAGAS for retrieval (55 cases) and a deterministic golden set for the agent (13 active cases). Both log to LangSmith.</p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">chunk700-top8 won on retrieval; the verdict-first prompt lost relevancy</h2>
+    <figure class="fig reveal">
+      <div class="diagram-shell">
+      <svg viewBox="0 0 1200 330" role="img" aria-label="RAGAS scores by run">
+        <g class="s" style="font-size:18px">
+          <text x="10" y="92">baseline-02 · top 5</text>
+          <text x="10" y="152">rerank-top8</text>
+          <text x="10" y="212" style="fill:var(--accent);font-weight:600">chunk700-top8 · kept</text>
+          <text x="10" y="272">prompt-v2 · rejected</text>
+        </g>
+        <g class="tag"><text x="230" y="40">faithfulness</text><text x="470" y="40">answer_relevancy</text><text x="710" y="40">context_precision</text><text x="950" y="40">context_recall</text></g>
+        <g>
+          <line x1="230" y1="60" x2="230" y2="290" stroke="var(--border-bright)" stroke-width="1"/><line x1="470" y1="60" x2="470" y2="290" stroke="var(--border-bright)" stroke-width="1"/><line x1="710" y1="60" x2="710" y2="290" stroke="var(--border-bright)" stroke-width="1"/><line x1="950" y1="60" x2="950" y2="290" stroke="var(--border-bright)" stroke-width="1"/>
+          <rect class="bar" x="230" y="72" width="148" height="28"/><rect class="bar" x="230" y="132" width="160" height="28"/><rect class="bar keep" x="230" y="192" width="162" height="28"/><rect class="bar rej" x="230" y="252" width="155" height="28"/>
+          <rect class="bar" x="470" y="72" width="153" height="28"/><rect class="bar" x="470" y="132" width="165" height="28"/><rect class="bar keep" x="470" y="192" width="153" height="28"/><rect class="bar rej" x="470" y="252" width="123" height="28"/>
+          <rect class="bar" x="710" y="72" width="143" height="28"/><rect class="bar" x="710" y="132" width="138" height="28"/><rect class="bar keep" x="710" y="192" width="150" height="28"/><rect class="bar rej" x="710" y="252" width="149" height="28"/>
+          <rect class="bar" x="950" y="72" width="129" height="28"/><rect class="bar" x="950" y="132" width="153" height="28"/><rect class="bar keep" x="950" y="192" width="154" height="28"/><rect class="bar rej" x="950" y="252" width="158" height="28"/>
+        </g>
+        <g class="l" style="font-size:17px">
+          <text x="384" y="93">.823</text><text x="396" y="153">.888</text><text x="398" y="213" class="hot">.902</text><text x="391" y="273">.861</text>
+          <text x="629" y="93">.850</text><text x="641" y="153">.916</text><text x="629" y="213" class="hot">.849</text><text x="599" y="273">.684</text>
+          <text x="859" y="93">.796</text><text x="854" y="153">.764</text><text x="866" y="213" class="hot">.835</text><text x="865" y="273">.827</text>
+          <text x="1085" y="93">.718</text><text x="1109" y="153">.850</text><text x="1110" y="213" class="hot">.858</text><text x="1114" y="273">.875</text>
+        </g>
+        <text class="s" x="230" y="318" style="font-size:16px">Bars start at 0; full width = 1.0. Noise floor on this eval ≈ ±0.02.</text>
+      </svg>
+      </div>
+      <figcaption>prompt-v2 used the same retrieval, so its precision and recall moves are noise. Its relevancy fell because RAGAS scores hedged “reviewers are mixed” answers as 0.</figcaption>
+    </figure>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">Prompt v2 passed every check in both runs</h2>
+    <div class="slide__kpis reveal">
+      <div class="kpi hero"><div class="slide__kpi-val">1.00</div><div class="slide__kpi-label">memory_carryover · was 0.67</div></div>
+      <div class="kpi"><div class="slide__kpi-val">1.00</div><div class="slide__kpi-label">tool_selection · was 0.91</div></div>
+      <div class="kpi"><div class="slide__kpi-val">1.00</div><div class="slide__kpi-label">call_budget · was .85–.92</div></div>
+      <div class="kpi"><div class="slide__kpi-val">3.2</div><div class="slide__kpi-label">agent steps per case · was 3.7</div></div>
+      <div class="kpi"><div class="slide__kpi-val">6.7k</div><div class="slide__kpi-label">tokens per case · was 6.5k</div></div>
+    </div>
+    <p class="slide__body reveal">Prompt v1: 4 runs (react-v1-a/b, react-v2-a/b). Prompt v2: 2 runs (react-v2p-a/b). Same model (gpt-6-luna) and max 8 iterations. The longer prompt costs tokens; fewer calls win most of them back. Every expected value comes from Postgres or rag_service, never from an agent run.</p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">Failures moved between v1 runs; v2 cleared them twice</h2>
+    <div class="reveal table-scroll">
+    <table class="tbl">
+      <thead><tr><th>Case</th><th>v1-a</th><th>v1-b</th><th>v2-a</th><th>v2-b</th><th>v2p-a</th><th>v2p-b</th></tr></thead>
+      <tbody>
+        <tr><td>mem-pronoun-people-01</td><td><span class="chip ok">pass</span></td><td><span class="chip risk">memory</span></td><td><span class="chip warn">budget</span></td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>mem-followup-fact-01</td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>f1-honesty-filmography-01</td><td><span class="chip risk">facts</span></td><td><span class="chip risk">facts</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>f1-multi-step-01</td><td><span class="chip ok">pass</span></td><td><span class="chip warn">budget</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>9 other cases</td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="slide__body reveal opt">v1-a…v2-b are four runs of prompt v1; v2p is prompt v2. The honesty case went green after an eval fix (3 of its excluded films are in the catalog), not an agent fix. All 13 passing means the set is saturated: add harder cases next.</p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">LangSmith nests one span per pipeline stage</h2>
+    <div class="cols reveal">
+      <ul class="tree">
+        <li><span class="hl">eval_case</span><span class="rt">chain</span>
+          <ul>
+            <li>search<span class="rt">retriever</span>
+              <ul>
+                <li>chroma_similarity_search<span class="rt">20 + scores</span></li>
+                <li>cohere_rerank<span class="rt">tool</span></li>
+              </ul>
+            </li>
+            <li>generate_answer<span class="rt">llm</span></li>
+            <li>ragas judges<span class="rt">one span per metric</span></li>
+          </ul>
+        </li>
+      </ul>
+      <ul class="bul">
+        <li>Nesting comes from the Python call stack, so retrieve and generate run inside one <code>@traceable</code> function per case.</li>
+        <li>Every trace carries the retrieval config snapshot: chunk size, fetch_k, top_n, models.</li>
+        <li>Each <code>evaluate()</code> run gets its own project; name it with <code>experiment_prefix</code>.</li>
+        <li>The agent logs to its own <code>AGENT_LANGSMITH_PROJECT</code>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="slide slide--divider">
+    <span class="slide__number" aria-hidden="true">05</span>
+    <p class="slide__label reveal">Where M5 stands</p>
+    <h2 class="slide__heading reveal">One feature per agent pattern, each scored against a ReAct baseline.</h2>
+    <p class="slide__body reveal">F1 Movie Night = ReAct. F2 Filmography Deep-Dive = plan-and-execute. F3 Taste Curator = supervisor with workers.</p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">Step 1 is done; step 2 has a passing eval baseline</h2>
+    <ol class="steps reveal">
+      <li><b>1</b><span>F1 ReAct loop<small>tools node, conditional edge, checkpointer param</small></span><span class="chip ok">done</span></li>
+      <li class="now"><b>2</b><span>Router shell + CLI + first eval<small>eval + prompt v2 done · left: directors field, runtime/year filters</small></span><span class="chip now">in progress</span></li>
+      <li><b>3</b><span>Guardrails + memory<small>durable checkpointer, approval_node, within_budget, wrap_untrusted</small></span><span class="chip info">next</span></li>
+      <li><b>4</b><span>F2 backend<small>search_people, get_person_filmography, collection filter</small></span><span class="chip info">todo</span></li>
+      <li><b>5</b><span>F2 plan_execute + router stage 2<small>planner, Send fan-out, plan-level approval</small></span><span class="chip info">todo</span></li>
+      <li><b>6</b><span>F3 backend<small>list_ratings, remove_from_list</small></span><span class="chip info">todo</span></li>
+      <li><b>7</b><span>F3 supervisor<small>4 workers, least privilege, injection eval</small></span><span class="chip info">todo</span></li>
+      <li><b>8</b><span>Compare patterns<small>equal budgets, write-up in README</small></span><span class="chip info">todo</span></li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">Five decisions are still open on purpose</h2>
+    <div class="cols reveal">
+      <ul class="bul">
+        <li>Checkpointer storage: SQLite or Postgres? <small>Needed before approval_node.</small></li>
+        <li>Should <code>create_list</code> become idempotent in data_service?</li>
+        <li>F3 workers: full history or a short brief?</li>
+        <li>When to add a structured <code>FinalAnswer</code>.</li>
+        <li>Where people/collection reads live. <small>Check ownership first.</small></li>
+      </ul>
+      <div class="panel">
+        <h3>Known gaps</h3>
+        <ul class="bul">
+          <li>Director questions pull the full cast (<code>include_cast_crew=true</code>).</li>
+          <li>An unreachable data_service shows raw <code>WinError 10061</code> text to the agent.</li>
+          <li>mcp_server needs <code>MCP_TRANSPORT=streamable-http</code> set inline.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">Next: cut tokens, add filters, then guardrails</h2>
+    <ol class="bul reveal">
+      <li>Always return <code>directors</code> from <code>get_title_details</code>; measure tokens as <code>react-v2t-a/b</code>.</li>
+      <li>Add runtime and year filters to <code>search_titles</code>; compare tool calls with <code>react-v2p-a/b</code>.</li>
+      <li>Add harder cases: long conversations, duplicate titles, large casts.</li>
+      <li>Start step 3: approval_node, within_budget + finalize, wrap_untrusted, then compact_history.</li>
+      <li>Pick the checkpointer on a real reason and note it in <code>memory.py</code>.</li>
+    </ol>
+    <p class="slide__meta reveal"><span>Ground rule from M4</span><span>eval before tuning · ±0.02 noise · tool output is untrusted</span></p>
+  </section>
+
+</div>
+
+<script>
+  // ===== DELIVERY CHECK (copy as is) =====
+  function autoFit() {
+    document.querySelectorAll('.slide__kpi-val').forEach(function(el) {
+      if (el.scrollWidth > el.clientWidth) {
+        el.style.transform = 'scale(' + el.clientWidth / el.scrollWidth + ')'; el.style.transformOrigin = 'left top';
+        el.closest('.slide').setAttribute('data-auto-fit', 'KPI value');
+      }
+    });
+    document.querySelectorAll('.slide--quote blockquote').forEach(function(el) {
+      var len = el.textContent.trim().length;
+      if (len > 150) {
+        el.style.fontSize = Math.max(16, Math.round(parseFloat(getComputedStyle(el).fontSize) * Math.max(.5, 150 / len))) + 'px';
+        el.closest('.slide').setAttribute('data-auto-fit', 'quote');
+      }
+    });
+  }
+  function checkSlideOverflow() {
+    var failures = [];
+    document.querySelectorAll('.slide').forEach(function(slide, i) {
+      var excess = Math.ceil(slide.scrollHeight - slide.clientHeight), fit = slide.getAttribute('data-auto-fit');
+      if (excess > 1 || fit) {
+        slide.setAttribute('data-slide-check', excess > 1 ? 'overflow' : 'auto-fit');
+        slide.setAttribute('data-slide-check-label', excess > 1 ? 'OVERFLOW — split or reduce (' + excess + 'px)' : 'AUTO-FIT USED — review budget (' + fit + ')');
+        failures.push('Slide ' + (i + 1) + ': ' + (excess > 1 ? 'vertical overflow ' + excess + 'px' : 'autoFit: ' + fit));
+      } else {
+        slide.removeAttribute('data-slide-check'); slide.removeAttribute('data-slide-check-label');
+      }
+    });
+    if (failures.length) console.error('Slide delivery check failed. ' + failures.join(' | ') + '. Split or reduce content; autoFit is only a safety net.');
+    else console.info('Slide delivery check passed: no vertical overflow or autoFit fallback.');
+    return failures;
+  }
+  function finishSlideRender() {
+    autoFit();
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(function() { requestAnimationFrame(checkSlideOverflow); });
+  }
+
+  // ===== ENGINE (copy as is) =====
+  function SlideEngine() {
+    this.deck = document.querySelector('.deck');
+    this.slides = [].slice.call(document.querySelectorAll('.slide'));
+    this.current = 0; this.total = this.slides.length;
+    this.storeKey = ['visual-explainer:slide-deck', location.pathname, document.title, this.total].join(':');
+    this.buildChrome(); this.bindEvents(); this.observe(); this.restore(); this.update();
+  }
+  SlideEngine.prototype.titleOf = function(i) {
+    var el = this.slides[i].querySelector('.slide__hero,.slide__heading,blockquote');
+    var t = el ? el.textContent.trim().replace(/\s+/g, ' ') : 'Slide ' + (i + 1);
+    return t.length > 58 ? t.slice(0, 56) + '…' : t;
+  };
+  SlideEngine.prototype.make = function(tag, cls, text) { var el = document.createElement(tag); if (cls) el.className = cls; if (text) el.textContent = text; return el; };
+  SlideEngine.prototype.buildChrome = function() {
+    var self = this;
+    this.bar = document.body.appendChild(this.make('div', 'deck-progress'));
+    var dots = this.make('nav', 'deck-dots'); dots.setAttribute('aria-label', 'Slide navigation');
+    this.slides.forEach(function(_, i) {
+      var title = self.titleOf(i), d = self.make('button', 'deck-dot');
+      d.type = 'button'; d.setAttribute('aria-label', 'Go to slide ' + (i + 1) + ': ' + title);
+      d.appendChild(self.make('span', 'deck-dot-label', title)); d.onclick = function() { self.goTo(i); };
+      dots.appendChild(d);
+    });
+    document.body.appendChild(dots); this.dots = [].slice.call(dots.children);
+    this.counter = document.body.appendChild(this.make('div', 'deck-counter')); this.counter.setAttribute('aria-live', 'polite');
+    this.hints = document.body.appendChild(this.make('div', 'deck-hints', '← → · O outline · ? help'));
+    this.hintTimer = setTimeout(function() { self.hints.classList.add('faded'); }, 4500);
+    this.overlay = this.make('div', 'deck-overlay'); this.overlay.setAttribute('aria-hidden', 'true');
+    this.panel = this.make('div', 'deck-panel'); this.panel.setAttribute('role', 'dialog'); this.panel.setAttribute('aria-modal', 'true'); this.panel.tabIndex = -1;
+    this.overlay.appendChild(this.panel); document.body.appendChild(this.overlay);
+    this.overlay.addEventListener('click', function(e) { if (e.target === self.overlay) self.closeOverlay(); });
+  };
+  SlideEngine.prototype.openOverlay = function(mode) {
+    var self = this, title = mode === 'help' ? 'Keyboard' : 'Outline';
+    this.panel.replaceChildren(this.make('div', 'deck-panel__header', title)); this.panel.setAttribute('aria-label', title);
+    if (mode === 'help') {
+      [['next', '→ / ↓ / Space'], ['previous', '← / ↑'], ['first / last', 'Home / End'], ['outline', 'O'], ['help', '?'], ['close', 'Esc']].forEach(function(r) {
+        var row = self.make('div', 'deck-help-row'); row.append(self.make('span', '', r[0]), self.make('kbd', '', r[1])); self.panel.appendChild(row);
+      });
+    } else {
+      this.slides.forEach(function(_, i) {
+        var b = self.make('button', 'deck-panel__button'); b.type = 'button';
+        if (i === self.current) b.setAttribute('aria-current', 'true');
+        b.append(self.make('span', 'deck-panel__number', String(i + 1)), self.make('span', '', self.titleOf(i)));
+        b.onclick = function() { self.goTo(i); self.closeOverlay(); }; self.panel.appendChild(b);
+      });
+    }
+    this.lastFocus = document.activeElement; this.overlay.classList.add('open'); this.overlay.setAttribute('aria-hidden', 'false'); this.panel.focus(); this.fadeHints();
+  };
+  SlideEngine.prototype.closeOverlay = function() {
+    this.overlay.classList.remove('open'); this.overlay.setAttribute('aria-hidden', 'true');
+    if (this.lastFocus && this.lastFocus.focus) this.lastFocus.focus();
+  };
+  SlideEngine.prototype.bindEvents = function() {
+    var self = this;
+    document.addEventListener('keydown', function(e) {
+      if (e.target.closest('.diagram-shell,.fig-scroll,.table-scroll,.code-scroll,input,textarea,select,[contenteditable]')) return;
+      var open = self.overlay.classList.contains('open');
+      if (e.key === 'Escape' && open) { e.preventDefault(); self.closeOverlay(); return; }
+      if (e.key === 'o' || e.key === 'O' || e.key === '?') { e.preventDefault(); open ? self.closeOverlay() : self.openOverlay(e.key === '?' ? 'help' : 'outline'); return; }
+      if (open) return;
+      if (['ArrowDown', 'ArrowRight', ' ', 'PageDown'].indexOf(e.key) > -1) { e.preventDefault(); self.goTo(self.current + 1); }
+      else if (['ArrowUp', 'ArrowLeft', 'PageUp'].indexOf(e.key) > -1) { e.preventDefault(); self.goTo(self.current - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); self.goTo(0); }
+      else if (e.key === 'End') { e.preventDefault(); self.goTo(self.total - 1); }
+      self.fadeHints();
+    });
+    addEventListener('hashchange', function() { var i = self.fromHash(); if (i !== null && i !== self.current) self.goTo(i); });
+    var y0;
+    this.deck.addEventListener('touchstart', function(e) { y0 = e.touches[0].clientY; }, { passive: true });
+    this.deck.addEventListener('touchend', function(e) { var dy = y0 - e.changedTouches[0].clientY; if (Math.abs(dy) > 50) self.goTo(self.current + (dy > 0 ? 1 : -1)); });
+  };
+  SlideEngine.prototype.fromHash = function() { var m = /^#(?:slide-)?(\d+)$/.exec(location.hash); var i = m ? +m[1] - 1 : -1; return i >= 0 && i < this.total ? i : null; };
+  SlideEngine.prototype.restore = function() {
+    var i = this.fromHash();
+    if (i === null) { try { var j = parseInt(localStorage.getItem(this.storeKey), 10); if (j > 0 && j < this.total) i = j; } catch (e) {} }
+    if (i) { var self = this; this.current = i; setTimeout(function() { self.slides[i].scrollIntoView({ block: 'start', behavior: 'instant' }); }, 60); }
+  };
+  SlideEngine.prototype.observe = function() {
+    var self = this, obs = new IntersectionObserver(function(entries) {
+      entries.forEach(function(en) { if (en.isIntersecting) { en.target.classList.add('visible'); self.current = self.slides.indexOf(en.target); self.update(); } });
+    }, { threshold: .5 });
+    this.slides.forEach(function(s) { obs.observe(s); });
+  };
+  SlideEngine.prototype.goTo = function(i) { this.slides[Math.max(0, Math.min(i, this.total - 1))].scrollIntoView({ behavior: 'smooth' }); };
+  SlideEngine.prototype.update = function() {
+    var c = this.current, pct = Math.round((c + 1) / this.total * 100);
+    this.bar.style.width = pct + '%';
+    this.dots.forEach(function(d, i) { i === c ? d.setAttribute('aria-current', 'true') : d.removeAttribute('aria-current'); });
+    this.counter.textContent = (c + 1) + ' / ' + this.total + ' · ' + pct + '%';
+    try { history.replaceState(null, '', '#slide-' + (c + 1)); } catch (e) {}
+    try { localStorage.setItem(this.storeKey, String(c)); } catch (e) {}
+  };
+  SlideEngine.prototype.fadeHints = function() { clearTimeout(this.hintTimer); this.hints.classList.add('faded'); };
+
+  new SlideEngine();
+  finishSlideRender();
+</script>
+</body>
+</html>

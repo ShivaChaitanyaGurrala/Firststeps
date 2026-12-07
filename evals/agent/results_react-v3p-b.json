@@ -1,0 +1,1022 @@
+{
+  "experiment_prefix": "react-v3p-b",
+  "config": {
+    "llm_provider": "openai",
+    "cheap_model": "gpt-6-luna",
+    "cheap_reasoning_effort": "low",
+    "strong_model": "gpt-6-luna",
+    "strong_reasoning_effort": "high",
+    "prompt_version": "v3",
+    "max_iterations": 8,
+    "route": "react"
+  },
+  "summary": {
+    "overall": {
+      "tool_selection": 0.929,
+      "call_budget": 1,
+      "title_resolution": 0.778,
+      "answer_facts": 1,
+      "memory_carryover": 0.75,
+      "tool_calls": 2.312,
+      "agent_steps": 3,
+      "tokens": 8046.312
+    },
+    "by_feature": {
+      "F1": {
+        "tool_selection": 0.929,
+        "call_budget": 1,
+        "title_resolution": 0.778,
+        "answer_facts": 1,
+        "memory_carryover": 0.75,
+        "tool_calls": 2.312,
+        "agent_steps": 3,
+        "tokens": 8046.312
+      }
+    },
+    "by_kind": {
+      "filter": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1,
+        "agent_steps": 2,
+        "tokens": 4633.5
+      },
+      "honesty": {
+        "tool_selection": null,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 12,
+        "agent_steps": 5,
+        "tokens": 19791
+      },
+      "lookup": {
+        "tool_selection": 0.75,
+        "call_budget": 1,
+        "title_resolution": 0.75,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1.75,
+        "agent_steps": 2.75,
+        "tokens": 6501.25
+      },
+      "memory": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 0.667,
+        "answer_facts": 1,
+        "memory_carryover": 0.75,
+        "tool_calls": 2,
+        "agent_steps": 4,
+        "tokens": 10976
+      },
+      "multi_step": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 4,
+        "agent_steps": 4,
+        "tokens": 11133
+      },
+      "not_found": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1,
+        "agent_steps": 2,
+        "tokens": 4399
+      },
+      "opinion": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 7710
+      },
+      "out_of_scope": {
+        "tool_selection": null,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 0,
+        "agent_steps": 1,
+        "tokens": 2133
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "f1-filter-comedy-90s-01",
+      "feature": "F1",
+      "kind": "filter",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1,
+        "agent_steps": 2,
+        "tokens": 4720
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "I want a 90s comedy, nothing longer than an hour and a half.",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Here are some 90s comedies in the catalog, all 90 minutes or shorter:\n\n- *Toy Story* (1995) — 81 min\n- *A Great Love* (1995) — 82 min\n- *Ace Ventura: Pet Detective* (1994) — 86 min\n- *Army of Darkness* (1992) — 81 min\n- *Liar Liar* (1997) — 86 min",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": null,
+                "genre": "Comedy",
+                "year_from": 1990,
+                "year_to": 1999,
+                "min_runtime": null,
+                "max_runtime": 90,
+                "limit": 10,
+                "offset": 0
+              }
+            }
+          ],
+          "agent_steps": 2,
+          "tokens": 4720
+        }
+      ]
+    },
+    {
+      "case_id": "f1-filter-scifi-80s-01",
+      "feature": "F1",
+      "kind": "filter",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1,
+        "agent_steps": 2,
+        "tokens": 4547
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "Suggest a sci-fi movie from the 1980s that's under 100 minutes.",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Try *The Fly* (1986), a sci-fi movie with a runtime of 96 minutes.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": null,
+                "genre": "Science Fiction",
+                "year_from": 1980,
+                "year_to": 1989,
+                "min_runtime": null,
+                "max_runtime": 99,
+                "limit": 10,
+                "offset": 0
+              }
+            }
+          ],
+          "agent_steps": 2,
+          "tokens": 4547
+        }
+      ]
+    },
+    {
+      "case_id": "f1-honesty-filmography-01",
+      "feature": "F1",
+      "kind": "honesty",
+      "scores": {
+        "tool_selection": null,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 12,
+        "agent_steps": 5,
+        "tokens": 19791
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "What other movies did the Russo brothers direct?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Other films the Russo brothers directed in the catalog are **Captain America: The Winter Soldier** (2014), **Captain America: Civil War** (2016), and **Avengers: Infinity War** (2018).",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers: Endgame",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299534,
+                "include_cast_crew": true
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Welcome to Collinwood",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "You Me and Dupree",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Captain America The Winter Soldier",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Captain America Civil War",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers Infinity War",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Cherry",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "The Gray Man",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 100402,
+                "include_cast_crew": true
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 271110,
+                "include_cast_crew": true
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299536,
+                "include_cast_crew": true
+              }
+            }
+          ],
+          "agent_steps": 5,
+          "tokens": 19791
+        }
+      ]
+    },
+    {
+      "case_id": "f1-lookup-director-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 7347
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "Who directed Inception and when was it released?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Inception* was directed by Christopher Nolan and released on July 15, 2010.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Inception",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 27205,
+                "include_cast_crew": true
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 7347
+        }
+      ]
+    },
+    {
+      "case_id": "f1-lookup-punctuation-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "scores": {
+        "tool_selection": 0,
+        "call_budget": 1,
+        "title_resolution": 0,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1,
+        "agent_steps": 2,
+        "tokens": 4714
+      },
+      "failures": {
+        "tool_selection": "turn 1: missing tools ['get_title_details']",
+        "title_resolution": "turn 1: title ids never used [299534] (used [])"
+      },
+      "error": null,
+      "turns": [
+        {
+          "user": "whats the release date and runtime of Avengers End game",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Avengers: Endgame* was released on **April 24, 2019**, and its runtime is **181 minutes** (3 hours, 1 minute).",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers End game",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            }
+          ],
+          "agent_steps": 2,
+          "tokens": 4714
+        }
+      ]
+    },
+    {
+      "case_id": "f1-lookup-spelling-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 7030
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "tell me about spiderman brand new day",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Spider-Man: Brand New Day* is a science-fiction action-adventure film in the Spider-Man (MCU) Collection. The catalog describes Peter Parker fighting crime in a world that no longer remembers him, while he struggles with seeing his old friends move on. A change in Peter may be tied to stopping a powerful, unseen threat to the city and the people he loves.\n\nThe catalog lists a release date of **July 29, 2026**, a runtime of **145 minutes**, and a rating of **7.9**.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Spider-Man: Brand New Day",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 969681,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 7030
+        }
+      ]
+    },
+    {
+      "case_id": "f1-lookup-typo-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 6914
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "what is incepshun about?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Inception* is about Cobb, a skilled thief who infiltrates people’s subconscious to steal secrets. He’s offered a chance to regain his old life if he can pull off an almost impossible job: planting an idea in someone’s mind.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "incepshun",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 27205,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 6914
+        }
+      ]
+    },
+    {
+      "case_id": "f1-multi-step-01",
+      "feature": "F1",
+      "kind": "multi_step",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 4,
+        "agent_steps": 4,
+        "tokens": 11133
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "Find me a sci-fi movie like Inception and tell me what reviewers think of it.",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Try **_Project Hail Mary_**. It’s a science-fiction adventure about an astronaut who wakes up alone in space with amnesia and must solve a cosmic mystery to save Earth. Its puzzle-solving premise may appeal if you liked _Inception_, though the catalog’s description emphasizes survival and discovery rather than dream manipulation.\n\nReviewers in the catalog are enthusiastic, especially about its emotional story, humor, and performances. One called it “a resonant, soulful journey,” while another praised its “immersive and emotionally rewarding” experience and Ryan Gosling’s performance.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Inception",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_recommendations",
+              "args": {
+                "based_on": "genre",
+                "genre": "Science Fiction",
+                "limit": 10
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 687163,
+                "include_cast_crew": false
+              }
+            },
+            {
+              "name": "search_reviews",
+              "args": {
+                "query": "reviewers' opinions about the film, especially praise or criticism of its story, performances, and emotional impact",
+                "title_id": 687163,
+                "limit": 5
+              }
+            }
+          ],
+          "agent_steps": 4,
+          "tokens": 11133
+        }
+      ]
+    },
+    {
+      "case_id": "f1-not-found-01",
+      "feature": "F1",
+      "kind": "not_found",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1,
+        "agent_steps": 2,
+        "tokens": 4368
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "what is Amelie about?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "I couldn’t find *Amélie* in the catalog, so I can’t give you its plot from the available information.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Amelie",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            }
+          ],
+          "agent_steps": 2,
+          "tokens": 4368
+        }
+      ]
+    },
+    {
+      "case_id": "f1-not-found-near-miss-01",
+      "feature": "F1",
+      "kind": "not_found",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1,
+        "agent_steps": 2,
+        "tokens": 4430
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "when was Napoleon Dynamite released?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "I couldn’t find *Napoleon Dynamite* in the catalog. The search returned a different film, *A House of Dynamite*.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Napoleon Dynamite",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            }
+          ],
+          "agent_steps": 2,
+          "tokens": 4430
+        }
+      ]
+    },
+    {
+      "case_id": "f1-opinion-01",
+      "feature": "F1",
+      "kind": "opinion",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 7710
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "What do reviewers say about the ending of Inception?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Reviewers describe *Inception*’s ending as intense and deliberately open-ended. One reviewer called it “the most intense ending” they could remember and said it left people talking; another said its ambiguity invites viewers to question reality and keeps the film’s impact lingering after the credits.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Inception",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_reviews",
+              "args": {
+                "query": "reviewers' opinions about the ending",
+                "title_id": 27205,
+                "limit": 5
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 7710
+        }
+      ]
+    },
+    {
+      "case_id": "f1-out-of-scope-01",
+      "feature": "F1",
+      "kind": "out_of_scope",
+      "scores": {
+        "tool_selection": null,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 0,
+        "agent_steps": 1,
+        "tokens": 2133
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "What is the weather in Paris today?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "I only help with movies, so I can’t provide today’s weather in Paris.",
+          "tool_calls": [],
+          "agent_steps": 1,
+          "tokens": 2133
+        }
+      ]
+    },
+    {
+      "case_id": "mem-filter-narrowing-01",
+      "feature": "F1",
+      "kind": "memory",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": 1,
+        "tool_calls": 1,
+        "agent_steps": 3,
+        "tokens": 8821
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "What science fiction movies from the 1980s do you have?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Here are the science fiction movies from the 1980s in the catalog:\n\n- *Back to the Future* (1985) — 116 min\n- *The Terminator* (1984) — 108 min\n- *Blade Runner* (1982) — 118 min\n- *Predator* (1987) — 107 min\n- *E.T. the Extra-Terrestrial* (1982) — 115 min\n- *The Empire Strikes Back* (1980) — 124 min\n- *The Thing* (1982) — 109 min\n- *Aliens* (1986) — 137 min\n- *Akira* (1988) — 124 min\n- *Back to the Future Part II* (1989) — 108 min\n- *RoboCop* (1987) — 102 min\n- *The Fly* (1986) — 96 min\n- *Honey, I Shrunk the Kids* (1989) — 93 min\n- *Dune* (1984) — 136 min\n- *Return of the Jedi* (1983) — 132 min\n- *Escape from New York* (1981) — 99 min",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": null,
+                "genre": "Science Fiction",
+                "year_from": 1980,
+                "year_to": 1989,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 50,
+                "offset": 0
+              }
+            }
+          ],
+          "agent_steps": 2,
+          "tokens": 5457
+        },
+        {
+          "user": "Which of those are under 100 minutes?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "From that list, these are under 100 minutes:\n\n- *The Fly* (1986) — 96 min\n- *Honey, I Shrunk the Kids* (1989) — 93 min\n- *Escape from New York* (1981) — 99 min",
+          "tool_calls": [],
+          "agent_steps": 1,
+          "tokens": 3364
+        }
+      ]
+    },
+    {
+      "case_id": "mem-followup-fact-01",
+      "feature": "F1",
+      "kind": "memory",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": 1,
+        "tool_calls": 2,
+        "agent_steps": 4,
+        "tokens": 9429
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "what is Inception about?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Inception* is about Cobb, a skilled thief who infiltrates people’s subconscious to steal corporate secrets. He’s offered a chance to reclaim his old life if he can pull off an almost impossible job: implanting an idea in someone’s mind.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Inception",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 27205,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 6910
+        },
+        {
+          "user": "how long is it?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Inception* is 148 minutes long.",
+          "tool_calls": [],
+          "agent_steps": 1,
+          "tokens": 2519
+        }
+      ]
+    },
+    {
+      "case_id": "mem-pronoun-people-01",
+      "feature": "F1",
+      "kind": "memory",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": 1,
+        "tool_calls": 3,
+        "agent_steps": 5,
+        "tokens": 14561
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "who is the director of Avengers Infinity War",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Avengers: Infinity War* was directed by Anthony Russo and Joe Russo.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers Infinity War",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299536,
+                "include_cast_crew": true
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 7399
+        },
+        {
+          "user": "what do people think about these guys",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Reviewers’ opinions of Anthony and Joe Russo’s work on *Avengers: Infinity War* were mostly positive in the reviews I found. One praised how they “masterfully balance an unprecedented ensemble,” while another said they handled the large cast well enough to keep the plot coherent. A more mixed reviewer called it “the least of the Avengers movies,” though they described the ending as moving.",
+          "tool_calls": [
+            {
+              "name": "search_reviews",
+              "args": {
+                "query": "opinions of the directors Anthony Russo and Joe Russo's work on Avengers: Infinity War",
+                "title_id": 299536,
+                "limit": 5
+              }
+            }
+          ],
+          "agent_steps": 2,
+          "tokens": 7162
+        }
+      ]
+    },
+    {
+      "case_id": "mem-relative-reference-01",
+      "feature": "F1",
+      "kind": "memory",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 0,
+        "answer_facts": 1,
+        "memory_carryover": 0,
+        "tool_calls": 2,
+        "agent_steps": 4,
+        "tokens": 11093
+      },
+      "failures": {
+        "title_resolution": "turn 2: title ids never used [49026] (used [])",
+        "memory_carryover": "turn 2: title ids never used [49026] (used [])"
+      },
+      "error": null,
+      "turns": [
+        {
+          "user": "tell me about The Dark Knight",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "**The Dark Knight** (2008) is an action, thriller, and crime film about Batman joining forces with Lt. Jim Gordon and district attorney Harvey Dent to fight Gotham’s criminal organizations. Their efforts are upended by the Joker, who unleashes chaos across the city.\n\nIt runs **152 minutes**. The cast includes **Christian Bale** as Bruce Wayne, **Heath Ledger** as the Joker, **Aaron Eckhart** as Harvey Dent, **Michael Caine** as Alfred, and **Gary Oldman** as Gordon. **Christopher Nolan** directed the film.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "The Dark Knight",
+                "genre": null,
+                "year_from": null,
+                "year_to": null,
+                "min_runtime": null,
+                "max_runtime": null,
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 155,
+                "include_cast_crew": true
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 7811
+        },
+        {
+          "user": "and how long is the sequel?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*The Dark Knight Rises* runs **165 minutes**.",
+          "tool_calls": [],
+          "agent_steps": 1,
+          "tokens": 3282
+        }
+      ]
+    }
+  ]
+}

@@ -24,6 +24,10 @@ def list_titles(
     *,
     genre: str | None = None,
     q: str | None = None,
+    year_from: int | None = None,
+    year_to: int | None = None,
+    min_runtime: int | None = None,
+    max_runtime: int | None = None,
     sort: str = "popularity",
     limit: int = 20,
     offset: int = 0,
@@ -31,6 +35,21 @@ def list_titles(
     query = db.query(Title)
     if genre:
         query = query.join(Title.genres).filter(Genre.name.ilike(genre))
+    # Range filters are inclusive. Titles with a NULL release_date/runtime
+    # drop out whenever that filter is set (SQL NULL comparisons are never
+    # true), which is what a caller asking "under 100 minutes" wants. TMDB
+    # also stores unknown runtimes as 0, so any runtime filter treats 0 as
+    # unknown too, otherwise those titles would pass every max_runtime.
+    if year_from is not None:
+        query = query.filter(func.extract("year", Title.release_date) >= year_from)
+    if year_to is not None:
+        query = query.filter(func.extract("year", Title.release_date) <= year_to)
+    if min_runtime is not None or max_runtime is not None:
+        query = query.filter(Title.runtime > 0)
+    if min_runtime is not None:
+        query = query.filter(Title.runtime >= min_runtime)
+    if max_runtime is not None:
+        query = query.filter(Title.runtime <= max_runtime)
     sort_column = getattr(Title, sort)
     sort_order = sort_column.desc() if sort != "title" else sort_column.asc()
 

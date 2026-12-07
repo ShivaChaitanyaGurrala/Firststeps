@@ -205,7 +205,8 @@ outermost compiled graph gets a checkpointer; subgraphs inherit it.
    subgraph, the only checkpointer: `InMemorySaver` for now) → `cli.py`
    Pass 2 (multi-turn with a thread_id, streaming, shows the route) → first
    F1 eval cases → runtime/year filters + tool-description pass (backend) →
-   re-measure.
+   re-measure. ✅ except the always-returned `directors` field (filters,
+   prompt v3 and the re-measure are done: see the README's Agent evals).
 3. **Guardrails + memory**: durable checkpointer decision → `approval_node`
    (per-call) → `within_budget` → `wrap_untrusted` → give ReAct all tools.
 4. **F2 backend**: `search_people`, `get_person_filmography`, collection

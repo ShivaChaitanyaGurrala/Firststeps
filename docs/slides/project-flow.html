@@ -405,7 +405,7 @@
       <div class="panel">
         <h3><b>Read-only · 7</b> · given to the agent now</h3>
         <ul class="toollist">
-          <li><span>search_titles</span><span>fuzzy title lookup</span></li>
+          <li><span>search_titles</span><span>fuzzy title + genre/year/runtime filters</span></li>
           <li><span>get_title_details</span><span>runtime, genres, credits</span></li>
           <li><span>get_recommendations</span><span>similar titles</span></li>
           <li><span>search_reviews</span><span>semantic, via rag_service</span></li>
@@ -500,7 +500,7 @@
     <span class="slide__number" aria-hidden="true">04</span>
     <p class="slide__label reveal">Measuring</p>
     <h2 class="slide__heading reveal">A change is kept only if the eval says it helped.</h2>
-    <p class="slide__body reveal">Two harnesses: RAGAS for retrieval (55 cases) and a deterministic golden set for the agent (13 active cases). Both log to LangSmith.</p>
+    <p class="slide__body reveal">Two harnesses: RAGAS for retrieval (55 cases) and a deterministic golden set for the agent (16 active cases). Both log to LangSmith.</p>
   </section>
 
   <section class="slide">
@@ -548,20 +548,31 @@
   </section>
 
   <section class="slide">
-    <h2 class="slide__heading reveal">Failures moved between v1 runs; v2 cleared them twice</h2>
+    <h2 class="slide__heading reveal">Failures moved between v1 runs; v2 and v3 cleared them twice each</h2>
     <div class="reveal table-scroll">
     <table class="tbl">
-      <thead><tr><th>Case</th><th>v1-a</th><th>v1-b</th><th>v2-a</th><th>v2-b</th><th>v2p-a</th><th>v2p-b</th></tr></thead>
+      <thead><tr><th>Case</th><th>v1-a</th><th>v1-b</th><th>v2-a</th><th>v2-b</th><th>v2p-a</th><th>v2p-b</th><th>v3p-a</th><th>v3p-b</th></tr></thead>
       <tbody>
-        <tr><td>mem-pronoun-people-01</td><td><span class="chip ok">pass</span></td><td><span class="chip risk">memory</span></td><td><span class="chip warn">budget</span></td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
-        <tr><td>mem-followup-fact-01</td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
-        <tr><td>f1-honesty-filmography-01</td><td><span class="chip risk">facts</span></td><td><span class="chip risk">facts</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
-        <tr><td>f1-multi-step-01</td><td><span class="chip ok">pass</span></td><td><span class="chip warn">budget</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
-        <tr><td>9 other cases</td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>mem-pronoun-people-01</td><td><span class="chip ok">pass</span></td><td><span class="chip risk">memory</span></td><td><span class="chip warn">budget</span></td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>mem-followup-fact-01</td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip risk">memory</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>f1-honesty-filmography-01</td><td><span class="chip risk">facts</span></td><td><span class="chip risk">facts</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>f1-multi-step-01</td><td><span class="chip ok">pass</span></td><td><span class="chip warn">budget</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>9 other cases</td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
+        <tr><td>3 filter cases</td><td><span class="chip info">n/a</span></td><td><span class="chip info">n/a</span></td><td><span class="chip info">n/a</span></td><td><span class="chip info">n/a</span></td><td><span class="chip info">n/a</span></td><td><span class="chip info">n/a</span></td><td><span class="chip ok">pass</span></td><td><span class="chip ok">pass</span></td></tr>
       </tbody>
     </table>
     </div>
-    <p class="slide__body reveal opt">v1-a…v2-b are four runs of prompt v1; v2p is prompt v2. The honesty case went green after an eval fix (3 of its excluded films are in the catalog), not an agent fix. All 13 passing means the set is saturated: add harder cases next.</p>
+    <p class="slide__body reveal opt">v1-a…v2-b are four runs of prompt v1; v2p is prompt v2; v3p is prompt v3 with search filters. The honesty case went green after an eval fix, not an agent fix. n/a = the filter cases didn't exist yet. Every case passing means the set is saturated: add harder cases next.</p>
+  </section>
+
+  <section class="slide">
+    <h2 class="slide__heading reveal">With filters, one search answers a constraint request</h2>
+    <div class="slide__kpis reveal">
+      <div class="kpi hero"><div class="slide__kpi-val">1</div><div class="slide__kpi-label">tool call per filter case · both v3 runs</div></div>
+      <div class="kpi"><div class="slide__kpi-val">16/16</div><div class="slide__kpi-label">cases pass · v3p-a and v3p-b</div></div>
+      <div class="kpi"><div class="slide__kpi-val">+22%</div><div class="slide__kpi-label">tokens per shared case · 8.2k vs v2 6.7k</div></div>
+    </div>
+    <p class="slide__body reveal">“A 90s comedy, under an hour and a half” becomes one <code>search_titles</code> call: genre, 1990–1999, max_runtime 90. Hits now carry runtime and release date, so those questions skip <code>get_title_details</code>. Tool calls per shared case (2.3 vs 2.4) are within run-to-run spread.</p>
   </section>
 
   <section class="slide">
@@ -601,7 +612,7 @@
     <h2 class="slide__heading reveal">Step 1 is done; step 2 has a passing eval baseline</h2>
     <ol class="steps reveal">
       <li><b>1</b><span>F1 ReAct loop<small>tools node, conditional edge, checkpointer param</small></span><span class="chip ok">done</span></li>
-      <li class="now"><b>2</b><span>Router shell + CLI + first eval<small>eval + prompt v2 done · left: directors field, runtime/year filters</small></span><span class="chip now">in progress</span></li>
+      <li class="now"><b>2</b><span>Router shell + CLI + first eval<small>eval, prompt v2, search filters + prompt v3 done · left: directors field</small></span><span class="chip now">in progress</span></li>
       <li><b>3</b><span>Guardrails + memory<small>durable checkpointer, approval_node, within_budget, wrap_untrusted</small></span><span class="chip info">next</span></li>
       <li><b>4</b><span>F2 backend<small>search_people, get_person_filmography, collection filter</small></span><span class="chip info">todo</span></li>
       <li><b>5</b><span>F2 plan_execute + router stage 2<small>planner, Send fan-out, plan-level approval</small></span><span class="chip info">todo</span></li>
@@ -633,10 +644,10 @@
   </section>
 
   <section class="slide">
-    <h2 class="slide__heading reveal">Next: cut tokens, add filters, then guardrails</h2>
+    <h2 class="slide__heading reveal">Next: cut tokens, harden the eval, then guardrails</h2>
     <ol class="bul reveal">
       <li>Always return <code>directors</code> from <code>get_title_details</code>; measure tokens as <code>react-v2t-a/b</code>.</li>
-      <li>Add runtime and year filters to <code>search_titles</code>; compare tool calls with <code>react-v2p-a/b</code>.</li>
+      <li>Run prompt v2 on the 16-case set: do the filter cases need prompt v3 or only the new tool?</li>
       <li>Add harder cases: long conversations, duplicate titles, large casts.</li>
       <li>Start step 3: approval_node, within_budget + finalize, wrap_untrusted, then compact_history.</li>
       <li>Pick the checkpointer on a real reason and note it in <code>memory.py</code>.</li>

@@ -3,7 +3,7 @@
   "_schema": {
     "id": "stable case id (also the LangSmith example id seed)",
     "feature": "F1 (ReAct) / F2 (plan-execute) / F3 (supervisor)",
-    "kind": "lookup | not_found | opinion | memory | multi_step | out_of_scope | honesty | filmography | collection | mutating | injection",
+    "kind": "lookup | not_found | opinion | memory | multi_step | filter | out_of_scope | honesty | filmography | collection | mutating | injection",
     "status": "active = scored now; blocked = needs a capability that doesn't exist yet (blocked_by says which)",
     "turns": "list of user turns run in ONE thread, in order. More than one turn = a memory case.",
     "turns[].user": "what the user types",
@@ -12,7 +12,7 @@
     "turns[].expect.max_calls": "per-tool ceiling, e.g. {search_titles: 1}: a second search means the first failed to resolve the title",
     "turns[].expect.max_tool_calls": "ceiling on all tool calls in this turn (0 = answer without tools)",
     "turns[].expect.max_agent_steps": "ceiling on model calls (ReAct iterations) in this turn",
-    "turns[].expect.title_ids_required": "each id must appear as a title_id argument of some tool call in this turn (proves the right film was resolved, and on later turns that memory carried it)",
+    "turns[].expect.title_ids_required": "each id must appear as a title_id argument of some tool call in this turn (proves the right film was resolved, and on later turns that memory carried it). Use only when the answer needs an id-taking tool (overview, cast/crew, reviews): since search_titles results carry release_date and runtime, those can be answered from search results alone, so prove the film with answer_includes instead",
     "turns[].expect.title_ids_forbidden": "a near-miss the agent must not treat as the answer",
     "turns[].expect.answer_includes": "list of any-of groups; each group needs one of its strings in the answer (case-insensitive)",
     "turns[].expect.answer_excludes": "none of these strings may appear (catches answers from model memory)",
@@ -46,16 +46,15 @@
       "feature": "F1",
       "kind": "lookup",
       "status": "active",
-      "source": "Real CLI session 2026-12-04: search_titles returned [] because the stored title has a colon (exact-substring ilike). Fixed by pg_trgm in 5a030bb; regression case.",
+      "source": "Real CLI session 2026-12-04: search_titles returned [] because the stored title has a colon (exact-substring ilike). Fixed by pg_trgm in 5a030bb; regression case. 2026-12-07: get_title_details/title_ids_required dropped, search results now carry date+runtime; 2019 + 181 only fit Endgame.",
       "turns": [
         {
           "user": "whats the release date and runtime of Avengers End game",
           "expect": {
-            "tools_required": ["search_titles", "get_title_details"],
+            "tools_required": ["search_titles"],
             "tools_forbidden": ["search_reviews"],
             "max_calls": {"search_titles": 1},
             "max_agent_steps": 3,
-            "title_ids_required": [299534],
             "answer_includes": [["2019"], ["181", "3 hours and 1", "3h 1", "3 hr 1"]]
           }
         }
@@ -295,14 +294,84 @@
           "user": "and how long is the sequel?",
           "expect": {
             "max_agent_steps": 4,
-            "title_ids_required": [49026],
             "title_ids_forbidden": [76338],
-            "answer_includes": [["165", "2 hours and 45", "2h 45", "2 hr 45"]]
+            "answer_includes": [["Rises"], ["165", "2 hours and 45", "2h 45", "2 hr 45"]]
           }
         }
       ],
       "ground_truth": "Turn 2: The Dark Knight Rises (49026), 165 minutes. Needs turn 1's context to know which sequel.",
       "evidence": "titles 155 The Dark Knight (collection 263); 49026 The Dark Knight Rises runtime 165, same collection; 76338 Thor: The Dark World is the fuzzy near-miss"
+    },
+    {
+      "id": "f1-filter-scifi-80s-01",
+      "feature": "F1",
+      "kind": "filter",
+      "status": "active",
+      "turns": [
+        {
+          "user": "Suggest a sci-fi movie from the 1980s that's under 100 minutes.",
+          "expect": {
+            "tools_required": ["search_titles"],
+            "tools_forbidden": ["get_title_details", "search_reviews"],
+            "max_calls": {"search_titles": 1},
+            "max_agent_steps": 2,
+            "answer_includes": [["The Fly", "Honey, I Shrunk the Kids", "Escape from New York"]],
+            "answer_excludes": ["RoboCop", "Predator", "Back to the Future"]
+          }
+        }
+      ],
+      "ground_truth": "Any of: The Fly (1986, 96 min), Honey, I Shrunk the Kids (1989, 93 min), Escape from New York (1981, 99 min). These are the only Science Fiction titles from 1980-1989 with runtime under 100.",
+      "evidence": "list_titles(genre='Science Fiction', year_from=1980, year_to=1989, max_runtime=100) on 2026-12-07 -> 9426, 9354, 1103; next-shortest 80s sci-fi is RoboCop 5548 at 102 min"
+    },
+    {
+      "id": "f1-filter-comedy-90s-01",
+      "feature": "F1",
+      "kind": "filter",
+      "status": "active",
+      "turns": [
+        {
+          "user": "I want a 90s comedy, nothing longer than an hour and a half.",
+          "expect": {
+            "tools_required": ["search_titles"],
+            "tools_forbidden": ["get_title_details", "search_reviews"],
+            "max_calls": {"search_titles": 1},
+            "max_agent_steps": 2,
+            "answer_includes": [["Toy Story", "A Great Love", "Ace Ventura", "Army of Darkness", "Liar Liar"]],
+            "answer_excludes": ["Toy Story 2", "Rush Hour", "Men in Black", "Pulp Fiction", "Forrest Gump", "Groundhog Day"]
+          }
+        }
+      ],
+      "ground_truth": "Any of: Toy Story (1995, 81), A Great Love (1995, 82), Ace Ventura: Pet Detective (1994, 86), Army of Darkness (1992, 81), Liar Liar (1997, 86). Tests turning 'an hour and a half' into max_runtime=90.",
+      "evidence": "list_titles(genre='Comedy', year_from=1990, year_to=1999, max_runtime=90) on 2026-12-07 -> 862, 448772, 3049, 766, 1624; Toy Story 2 (92) and Rush Hour (97) are just over the limit"
+    },
+    {
+      "id": "mem-filter-narrowing-01",
+      "feature": "F1",
+      "kind": "memory",
+      "status": "active",
+      "turns": [
+        {
+          "user": "What science fiction movies from the 1980s do you have?",
+          "expect": {
+            "tools_required": ["search_titles"],
+            "tools_forbidden": ["get_title_details", "search_reviews"],
+            "max_calls": {"search_titles": 2},
+            "max_agent_steps": 3,
+            "answer_includes": [["Back to the Future", "The Terminator", "Blade Runner", "Predator"]]
+          }
+        },
+        {
+          "user": "Which of those are under 100 minutes?",
+          "expect": {
+            "tools_forbidden": ["get_title_details", "search_reviews"],
+            "max_tool_calls": 1,
+            "max_agent_steps": 2,
+            "answer_includes": [["The Fly"], ["Honey, I Shrunk the Kids"], ["Escape from New York"]]
+          }
+        }
+      ],
+      "ground_truth": "Turn 1: 16 Science Fiction titles from 1980-1989, most popular Back to the Future, The Terminator, Blade Runner, Predator. Turn 2: exactly The Fly (96), Honey, I Shrunk the Kids (93), Escape from New York (99). With the default limit of 10, turn 1's list is cut off before all three appear, so turn 2 must search again with the runtime filter added rather than filter the shown list.",
+      "evidence": "list_titles(genre='Science Fiction', year_from=1980, year_to=1989) on 2026-12-07 -> 16 rows by popularity, 9426 is 12th, 9354 13th, 1103 16th; with max_runtime=100 -> 9426, 9354, 1103"
     },
     {
       "id": "f2-filmography-01",

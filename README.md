@@ -100,7 +100,9 @@ server on port `8010` instead.
 `create_list`, `add_to_list`, `sync_status`, `trigger_sync`,
 `generate_watchlist_blurb` (sampling), and `search_reviews` (M4 — semantic
 search over real review text, distinct from `search_titles`'s structured
-lookup).
+lookup). `search_titles` takes a fuzzy title, structured filters (genre,
+release-year range, runtime range), or both, and its hits carry runtime and
+release date.
 
 **3 resources** (`tmdb://title/{id}`, `tmdb://person/{id}`, watchlist) and
 **2 prompts** (`summarize_watchlist`, `recommend_for_mood`).
@@ -247,6 +249,114 @@ mean by several points on its own. Six cases (`case_003`, `004`,
   hours for the full corpus; batched it takes about 20 minutes.
 - OpenAI's Batch API was tried for answer generation and removed: it can't
   nest under a LangSmith trace and made tuning runs slow to re-run.
+
+### Agent evals (M5)
+
+`evals/agent/` scores the LangGraph agent end to end, through the real MCP
+tools over Streamable HTTP. `eval_set.json` holds 16 active cases (F1 lookups,
+not-found and near-miss titles, opinions, multi-step, honesty, out-of-scope,
+search filters, and multi-turn memory) plus 5 blocked cases waiting on F2/F3
+tools, approval and injection data. Every expected id, date, runtime and film
+was read from Postgres or rag_service, never from an agent run, so the agent
+can't grade itself.
+
+The evaluators are deterministic (no LLM judge, so no judge noise). Each
+scores 1 when every check on the case passes, 0 when one fails, and None when
+it doesn't apply.
+
+| Evaluator | Passes when |
+|---|---|
+| `tool_selection` | Every required tool was called and no forbidden tool was |
+| `call_budget` | Per-tool call counts, total tool calls and agent steps stay under the case's ceilings |
+| `title_resolution` | The right film's id was passed to an id-taking tool, and a known near-miss's id wasn't |
+| `answer_facts` | The answer contains the ground-truth facts and none of the excluded strings |
+| `memory_carryover` | All checks pass on turns 2+ of a multi-turn case (one thread per case) |
+| `usage` | Not pass/fail: tool calls, agent steps and tokens per case, for cost comparison |
+
+| Script | Role |
+|---|---|
+| `sync_dataset.py` | Mirrors the active cases into the LangSmith dataset `tmdb-agent-eval-set` with stable ids; deletes cases no longer active |
+| `run_agent_eval.py` | `aevaluate` over one MCP session, a fresh thread per case; writes `results_<prefix>.json` with per-feature and per-kind means |
+| `evaluators.py` | The pure evaluator functions above, tested in `tests/agent/` |
+
+```
+uv run python -m evals.agent.run_agent_eval --prefix react-v3p-a
+```
+
+Needs data_service, rag_service and mcp_server running
+(`$env:MCP_TRANSPORT="streamable-http"`). `PROMPT_VERSION` in `.env` selects
+the system prompt from `agent/prompts.py`; each results file records it.
+
+#### Experiments
+
+Same model in every run (`gpt-6-luna`), max 8
+iterations, ReAct route. Two runs per configuration, because single runs
+moved: the same prompt failed different cases from run to run. Scores below
+are on the 13 cases every run shares, re-scored against the current
+`eval_set.json`. Usage columns are means per case.
+
+| Run | Prompt | Tool contract | Cases passing | tool_selection | call_budget | answer_facts | memory_carryover | Tool calls | Agent steps | Tokens |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `react-v1-a` | v1 | title-only search | 12/13 | 0.909 | 0.923 | 1.000 | 0.667 | 3.15 | 3.77 | 6,795 |
+| `react-v1-b` | v1 | title-only search | 11/13 | 0.909 | 0.923 | 0.889 | 0.667 | 2.92 | 3.69 | 6,129 |
+| `react-v2-a` | v1 | title-only search | 11/13 | 0.909 | 0.846 | 1.000 | 0.667 | 3.08 | 3.69 | 6,203 |
+| `react-v2-b` | v1 | title-only search | 12/13 | 0.909 | 0.923 | 0.889 | 0.667 | 3.31 | 3.77 | 6,795 |
+| `react-v2p-a` | v2 | title-only search | **13/13** | 1.000 | 1.000 | 1.000 | 1.000 | 2.85 | 3.31 | 6,997 |
+| `react-v2p-b` | v2 | title-only search | **13/13** | 1.000 | 1.000 | 1.000 | 1.000 | 2.00 | 3.15 | 6,422 |
+| `react-v3p-a` | v3 | filters + runtime/date in hits | **13/13** (16/16 incl. filter cases) | 1.000 | 1.000 | 1.000 | 1.000 | 1.92 | 3.08 | 7,844 |
+| `react-v3p-b` | v3 | filters + runtime/date in hits | **13/13** (16/16 incl. filter cases) | 1.000 | 1.000 | 1.000 | 1.000 | 2.62 | 3.15 | 8,512 |
+
+`title_resolution` is 1.000 in every run and is left out of the table.
+`react-v2-a/b` ran prompt v1 too (the prefix predates the naming scheme;
+the results files record `prompt_version: v1`).
+
+**What prompt v2 did.** v1 failed 1 or 2 cases per run, and different cases
+each time: `mem-pronoun-people-01` and `mem-followup-fact-01` (memory checks
+on later turns, plus a missing fact once), and `f1-multi-step-01` (over
+budget). v2 added explicit rules (check earlier tool
+results first, resolve "it" and "these guys" from the conversation, reuse ids,
+make independent calls together). Both v2 runs passed all 13 cases, agent
+steps fell from about 3.7 to 3.2 per case, and tokens rose about 3% (longer
+prompt, fewer calls).
+
+**What the search filters and prompt v3 did.** F1 requests like "a 90s
+comedy, nothing longer than an hour and a half" used to need a search followed
+by `get_title_details` on each hit to check year and runtime. `search_titles`
+now takes `genre`, `year_from`/`year_to` and `min_runtime`/`max_runtime`, and
+its hits carry runtime and release date. Runtimes stored as 0 count as
+unknown and never match a runtime filter. Prompt v3 is v2 plus rules for
+using the filters. On the 3 new filter cases, every v3 run used exactly one
+`search_titles` call (for example genre Comedy, 1990-1999, max_runtime 90),
+and the two single-turn ones took 2 agent steps and about 4.6k tokens. On the 13 shared
+cases, tool calls per case (1.92 and 2.62) are within the spread of the two v2
+runs (2.85 and 2.00), and tokens rose about 22% (8.2k vs 6.7k: longer prompt,
+bigger tool schema, more fields per hit).
+
+**Two expectations changed with the new contract.** Because hits now carry
+runtime and release date, v3 answered "release date and runtime of Avengers
+Endgame" from the search result alone, and answered "how long is the sequel?"
+from the previous turn's search hits with no tool call. Both answers were
+correct and grounded, but the first runs failed `title_resolution`, which
+only counts an id passed as a tool argument. The fix was in the cases, not the
+evaluator: `f1-lookup-punctuation-01` no longer requires `get_title_details`
+or a title id (2019 plus 181 minutes fits only Endgame), and
+`mem-relative-reference-01` turn 2 checks the answer for "Rises" and 165
+instead of a title id, keeping the near-miss check. `title_ids_required` is
+now only used where the answer needs an id-taking tool (overview, cast and
+crew, reviews). Every run in the table is scored against these updated
+cases.
+
+**Caveats.** Two runs per configuration and 13 to 16 cases, so a single-case
+difference is noise. The checks are string and argument matches, not judged
+answer quality. Every case passes in v2 and v3, so the set is saturated and
+can't separate them on quality, only on cost. `mem-filter-narrowing-01` was
+meant to force a re-search in turn 2 (a default 10-result list cuts off the
+answers), but the agent asked for `limit=50` in turn 1, listed all 16 films,
+and answered turn 2 from memory, so the re-search path is still untested.
+
+Next: run prompt v2 on the 16-case set (do the filter cases need v3, or only
+the new tool?), and add harder cases: a narrowing request over a list longer
+than 50, duplicate titles, long conversations and large casts.
 
 ## Testing
 

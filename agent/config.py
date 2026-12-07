@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 60.0
     llm_max_retries: int = 2
     max_iterations: int = 8  # hard cap on graph steps per turn (guardrails.py)
-    prompt_version: str = "v2"  # key into prompts.SYSTEM_PROMPTS
+    prompt_version: str = "v3"  # key into prompts.SYSTEM_PROMPTS
 
     langsmith_tracing: bool = False
     langsmith_api_key: str = ""

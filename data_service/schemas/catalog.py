@@ -27,6 +27,7 @@ class TitleSummary(BaseModel):
     id: int
     title: str
     release_date: date | None = None
+    runtime: int | None = None
     popularity: float | None = None
     vote_average: float | None = None
 

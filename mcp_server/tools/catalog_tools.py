@@ -26,8 +26,11 @@ class TitleHit(TypedDict):
     id: int
     title: str
     release_date: str | None
-    popularity: float
-    vote_average: float
+    runtime: int | None
+    # Optional to match data_service's TitleSummary: a title with no votes
+    # yet would otherwise fail output validation and error the whole search.
+    popularity: float | None
+    vote_average: float | None
 
 
 class SearchTitlesResult(TypedDict):
@@ -39,16 +42,43 @@ class SearchTitlesResult(TypedDict):
 )
 def search_titles(
     query: Annotated[
-        str,
+        str | None,
         Field(
             description=(
                 "The movie title as the user said it. Matching is fuzzy: "
                 "punctuation, spacing and small typos don't matter "
                 "('avengers endgame', 'spiderman'), and the best match comes "
-                "first. Send the title only, not years or genres."
+                "first. Title words only: put years, genres and lengths in "
+                "the filter fields. Omit when the user names no title."
             )
         ),
-    ],
+    ] = None,
+    genre: Annotated[
+        str | None,
+        Field(description="Genre name, e.g. 'Comedy', 'Science Fiction', 'Horror'."),
+    ] = None,
+    year_from: Annotated[
+        int | None,
+        Field(ge=1870, le=2100, description="Earliest release year, inclusive."),
+    ] = None,
+    year_to: Annotated[
+        int | None,
+        Field(ge=1870, le=2100, description="Latest release year, inclusive."),
+    ] = None,
+    min_runtime: Annotated[
+        int | None,
+        Field(ge=0, description="Shortest runtime in minutes, inclusive."),
+    ] = None,
+    max_runtime: Annotated[
+        int | None,
+        Field(
+            ge=0,
+            description=(
+                "Longest runtime in minutes, inclusive. Movies with unknown "
+                "runtime are left out when either runtime filter is set."
+            ),
+        ),
+    ] = None,
     limit: Annotated[
         int, Field(default=10, ge=1, le=50, description="Max results to return.")
     ] = 10,
@@ -61,12 +91,27 @@ def search_titles(
         ),
     ] = 0,
 ) -> SearchTitlesResult:
-    """Find movies in the local catalog by title and get their ids. Use this
-    first whenever the user names a movie: the other catalog tools need the
-    id it returns. An empty result means the catalog really has no such
-    title."""
+    """Find movies in the local catalog and get their ids, release dates and
+    runtimes. Search by title (`query`), by constraints (genre, year range,
+    runtime range), or both. Use this first whenever the user names a movie:
+    the other catalog tools need the id it returns. For constraint requests
+    ("a 90s comedy under 100 minutes") one call with filters is enough; the
+    results already show year and runtime. An empty result means the catalog
+    has no match."""
+    filters = (genre, year_from, year_to, min_runtime, max_runtime)
+    if not (query and query.strip()) and all(f is None for f in filters):
+        raise ToolError("Give a title in `query` or at least one filter.")
     try:
-        response = _client.search_titles(query, limit, offset)
+        response = _client.search_titles(
+            query,
+            limit,
+            offset,
+            genre=genre,
+            year_from=year_from,
+            year_to=year_to,
+            min_runtime=min_runtime,
+            max_runtime=max_runtime,
+        )
     except DataServiceError as exc:
         raise ToolError(str(exc)) from exc
     return {"results": cast(list[TitleHit], response)}

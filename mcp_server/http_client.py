@@ -96,12 +96,31 @@ class DataServiceClient:
         raise httpx.TransportError("Max connection attempts reached")
 
     def search_titles(
-        self, query: str, limit: int = 10, offset: int = 0
+        self,
+        query: str | None = None,
+        limit: int = 10,
+        offset: int = 0,
+        *,
+        genre: str | None = None,
+        year_from: int | None = None,
+        year_to: int | None = None,
+        min_runtime: int | None = None,
+        max_runtime: int | None = None,
     ) -> list[dict[str, Any]]:
-        """GET /titles?q={query}&limit={limit}&offset={offset} -> list[TitleSummary]"""
+        """GET /titles?q=&genre=&year_from=&year_to=&min_runtime=&max_runtime=
+        &limit=&offset= -> list[TitleSummary]. Unset filters aren't sent."""
+        filters = {
+            "q": query,
+            "genre": genre,
+            "year_from": year_from,
+            "year_to": year_to,
+            "min_runtime": min_runtime,
+            "max_runtime": max_runtime,
+        }
+        params = {k: v for k, v in filters.items() if v is not None}
         response = self._client.get(
             "/titles",
-            params={"q": query, "limit": limit, "offset": offset},
+            params={**params, "limit": limit, "offset": offset},
         )
         try:
             response.raise_for_status()

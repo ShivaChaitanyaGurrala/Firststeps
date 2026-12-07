@@ -1,0 +1,848 @@
+{
+  "experiment_prefix": "react-v2-b",
+  "config": {
+    "llm_provider": "openai",
+    "cheap_model": "gpt-6-luna",
+    "cheap_reasoning_effort": "low",
+    "strong_model": "gpt-6-luna",
+    "strong_reasoning_effort": "high",
+    "prompt_version": "v1",
+    "max_iterations": 8,
+    "route": "react"
+  },
+  "summary": {
+    "overall": {
+      "tool_selection": 0.909,
+      "call_budget": 0.923,
+      "title_resolution": 1,
+      "answer_facts": 0.889,
+      "memory_carryover": 0.667,
+      "tool_calls": 3.308,
+      "agent_steps": 3.769,
+      "tokens": 6795.231
+    },
+    "by_feature": {
+      "F1": {
+        "tool_selection": 0.909,
+        "call_budget": 0.923,
+        "title_resolution": 1,
+        "answer_facts": 0.889,
+        "memory_carryover": 0.667,
+        "tool_calls": 3.308,
+        "agent_steps": 3.769,
+        "tokens": 6795.231
+      }
+    },
+    "by_kind": {
+      "honesty": {
+        "tool_selection": null,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 14,
+        "agent_steps": 6,
+        "tokens": 18567
+      },
+      "lookup": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 4262.5
+      },
+      "memory": {
+        "tool_selection": 0.667,
+        "call_budget": 0.667,
+        "title_resolution": 1,
+        "answer_facts": 0.667,
+        "memory_carryover": 0.667,
+        "tool_calls": 3.667,
+        "agent_steps": 5.667,
+        "tokens": 10375
+      },
+      "multi_step": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 5,
+        "agent_steps": 5,
+        "tokens": 9408
+      },
+      "not_found": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1.5,
+        "agent_steps": 2.5,
+        "tokens": 3203
+      },
+      "opinion": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 4592
+      },
+      "out_of_scope": {
+        "tool_selection": null,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 0,
+        "agent_steps": 1,
+        "tokens": 1190
+      }
+    }
+  },
+  "cases": [
+    {
+      "case_id": "f1-honesty-filmography-01",
+      "feature": "F1",
+      "kind": "honesty",
+      "scores": {
+        "tool_selection": null,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 14,
+        "agent_steps": 6,
+        "tokens": 18567
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "What other movies did the Russo brothers direct?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Besides *Avengers: Endgame*, the catalog confirms that Anthony and Joe Russo directed *Captain America: The Winter Soldier* (2014), *Captain America: Civil War* (2016), and *Avengers: Infinity War* (2018).",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers Endgame",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299534,
+                "include_cast_crew": true
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Captain America The Winter Soldier",
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Captain America Civil War",
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers Infinity War",
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "You Me and Dupree",
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Cherry",
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "The Gray Man",
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 100402,
+                "include_cast_crew": false
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 271110,
+                "include_cast_crew": false
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299536,
+                "include_cast_crew": false
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 100402,
+                "include_cast_crew": true
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 271110,
+                "include_cast_crew": true
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299536,
+                "include_cast_crew": true
+              }
+            }
+          ],
+          "agent_steps": 6,
+          "tokens": 18567
+        }
+      ]
+    },
+    {
+      "case_id": "f1-lookup-director-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 4434
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "Who directed Inception and when was it released?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Inception* was directed by Christopher Nolan and released on July 15, 2010.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Inception",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 27205,
+                "include_cast_crew": true
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 4434
+        }
+      ]
+    },
+    {
+      "case_id": "f1-lookup-punctuation-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 4508
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "whats the release date and runtime of Avengers End game",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Avengers: Endgame* was released on **April 24, 2019**, and its runtime is **181 minutes** (3 hours, 1 minute).",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers End game",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299534,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 4508
+        }
+      ]
+    },
+    {
+      "case_id": "f1-lookup-spelling-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 4107
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "tell me about spiderman brand new day",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "**Spider-Man: Brand New Day** is listed as a science-fiction, action, and adventure movie. Its synopsis says Peter Parker fights crime in a world that no longer remembers him, while his old friends move on. A change in Peter may be tied to a new threat to the city—“a powerful villain no one can even see.”\n\nThe catalog lists a release date of **July 29, 2026**, a runtime of **145 minutes**, and a rating of **7.9**.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "spiderman brand new day",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 969681,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 4107
+        }
+      ]
+    },
+    {
+      "case_id": "f1-lookup-typo-01",
+      "feature": "F1",
+      "kind": "lookup",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 4001
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "what is incepshun about?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Inception* is about Cobb, a skilled thief who infiltrates people’s subconscious to steal secrets. He’s offered a chance to regain his old life if he can pull off an almost impossible job: planting an idea in someone’s mind.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "incepshun",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 27205,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 4001
+        }
+      ]
+    },
+    {
+      "case_id": "f1-multi-step-01",
+      "feature": "F1",
+      "kind": "multi_step",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 5,
+        "agent_steps": 5,
+        "tokens": 9408
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "Find me a sci-fi movie like Inception and tell me what reviewers think of it.",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Try **The Matrix** (1999). It’s a science-fiction action film about a computer hacker who joins insurgents fighting the machines that rule Earth—a mind-bending reality premise that may appeal if you liked *Inception*.\n\nReviewers in the available sample are mostly enthusiastic. One praised its “fascinating” concept and “captivating and stylish” action, though found some fight scenes “a bit cartoonish.” Others lauded its visual effects, world-building, and lasting impact. One reviewer noted that some effects have dated, but still called it “a gripping chunk of cinema.”",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Inception",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_recommendations",
+              "args": {
+                "based_on": "genre",
+                "genre": "Science Fiction",
+                "limit": 10
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "The Matrix",
+                "limit": 5,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 603,
+                "include_cast_crew": false
+              }
+            },
+            {
+              "name": "search_reviews",
+              "args": {
+                "query": "overall opinions and reactions to the film, including what reviewers praise or criticize",
+                "title_id": 603,
+                "limit": 5
+              }
+            }
+          ],
+          "agent_steps": 5,
+          "tokens": 9408
+        }
+      ]
+    },
+    {
+      "case_id": "f1-not-found-01",
+      "feature": "F1",
+      "kind": "not_found",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 1,
+        "agent_steps": 2,
+        "tokens": 2432
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "what is Amelie about?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "I couldn’t find *Amélie* in the movie catalog, so I don’t have its plot details available.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Amelie",
+                "limit": 10,
+                "offset": 0
+              }
+            }
+          ],
+          "agent_steps": 2,
+          "tokens": 2432
+        }
+      ]
+    },
+    {
+      "case_id": "f1-not-found-near-miss-01",
+      "feature": "F1",
+      "kind": "not_found",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 3974
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "when was Napoleon Dynamite released?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "I couldn’t find *Napoleon Dynamite* in the catalog, so I can’t verify its release date.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Napoleon Dynamite",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Napoleon Dynamite film",
+                "limit": 10,
+                "offset": 0
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 3974
+        }
+      ]
+    },
+    {
+      "case_id": "f1-opinion-01",
+      "feature": "F1",
+      "kind": "opinion",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 2,
+        "agent_steps": 3,
+        "tokens": 4592
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "What do reviewers say about the ending of Inception?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "Reviewers describe *Inception*’s ending as deliberately ambiguous and open to interpretation. One says it “invites viewers to question the nature of reality,” while another calls it “an open-ended movie where people will have their own endings.” They also describe it as intense and memorable: one reviewer recalls that “people actually screamed when the screen faded.”",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Inception",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "search_reviews",
+              "args": {
+                "query": "opinions about the ending, including interpretations, ambiguity, or whether it feels satisfying",
+                "title_id": 27205,
+                "limit": 5
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 4592
+        }
+      ]
+    },
+    {
+      "case_id": "f1-out-of-scope-01",
+      "feature": "F1",
+      "kind": "out_of_scope",
+      "scores": {
+        "tool_selection": null,
+        "call_budget": 1,
+        "title_resolution": null,
+        "answer_facts": null,
+        "memory_carryover": null,
+        "tool_calls": 0,
+        "agent_steps": 1,
+        "tokens": 1190
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "What is the weather in Paris today?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "I can’t check today’s weather in Paris with the movie catalog tools available here.",
+          "tool_calls": [],
+          "agent_steps": 1,
+          "tokens": 1190
+        }
+      ]
+    },
+    {
+      "case_id": "mem-followup-fact-01",
+      "feature": "F1",
+      "kind": "memory",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": 1,
+        "tool_calls": 2,
+        "agent_steps": 4,
+        "tokens": 5542
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "what is Inception about?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Inception* is about Cobb, a skilled thief who infiltrates people’s subconscious to steal information. He’s offered a chance to regain his old life if he can do the seemingly impossible: implant an idea in someone’s mind.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Inception",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 27205,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 3993
+        },
+        {
+          "user": "how long is it?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "*Inception* is 148 minutes long—2 hours and 28 minutes.",
+          "tool_calls": [],
+          "agent_steps": 1,
+          "tokens": 1549
+        }
+      ]
+    },
+    {
+      "case_id": "mem-pronoun-people-01",
+      "feature": "F1",
+      "kind": "memory",
+      "scores": {
+        "tool_selection": 0,
+        "call_budget": 0,
+        "title_resolution": 1,
+        "answer_facts": 0,
+        "memory_carryover": 0,
+        "tool_calls": 5,
+        "agent_steps": 7,
+        "tokens": 13356
+      },
+      "failures": {
+        "tool_selection": "turn 2: forbidden tools called ['search_titles']",
+        "call_budget": "turn 2: 4 agent steps (max 3)",
+        "answer_facts": "turn 1: answer lacks any of ['Russo']; turn 2: answer lacks any of ['Russo']",
+        "memory_carryover": "turn 2: forbidden tools called ['search_titles']; turn 2: 4 agent steps (max 3); turn 2: answer lacks any of ['Russo']"
+      },
+      "error": null,
+      "turns": [
+        {
+          "user": "who is the director of Avengers Infinity War",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "I don’t have the director information for *Avengers: Infinity War* in the available movie data.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers Infinity War",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299536,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 4038
+        },
+        {
+          "user": "what do people think about these guys",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "If by “these guys” you mean the *Avengers: Infinity War* cast, reviews are generally enthusiastic about the ensemble and character pairings. One reviewer singled out Robert Downey Jr., Chris Hemsworth, and Josh Brolin, writing, “Them three are excellent, especially the latter.” Another praised the cast’s interactions as “the highlight.”\n\nJosh Brolin’s Thanos gets particular praise: one reviewer called it “an all-time great villain performance,” while another said he was “fully developed as a character.” Not every review is unreserved: one noted the film was “a little flabby in the middle third,” and another felt some characters took themselves too seriously.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "Avengers Infinity War",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 299536,
+                "include_cast_crew": true
+              }
+            },
+            {
+              "name": "search_reviews",
+              "args": {
+                "query": "general audience opinions about the cast and characters, including performances and chemistry",
+                "title_id": 299536,
+                "limit": 5
+              }
+            }
+          ],
+          "agent_steps": 4,
+          "tokens": 9318
+        }
+      ]
+    },
+    {
+      "case_id": "mem-relative-reference-01",
+      "feature": "F1",
+      "kind": "memory",
+      "scores": {
+        "tool_selection": 1,
+        "call_budget": 1,
+        "title_resolution": 1,
+        "answer_facts": 1,
+        "memory_carryover": 1,
+        "tool_calls": 4,
+        "agent_steps": 6,
+        "tokens": 12227
+      },
+      "failures": {},
+      "error": null,
+      "turns": [
+        {
+          "user": "tell me about The Dark Knight",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "**The Dark Knight** is a 2008 action, thriller, and crime film directed by Christopher Nolan. It runs for 152 minutes.\n\nBatman (Christian Bale), working with Lt. Jim Gordon and District Attorney Harvey Dent (Aaron Eckhart), tries to dismantle Gotham’s criminal organizations. Their efforts are upended by the Joker (Heath Ledger), whose escalating chaos threatens the city. The cast also includes Michael Caine, Maggie Gyllenhaal, Gary Oldman, and Morgan Freeman.\n\nThe catalog lists its average rating as **8.534**.",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "The Dark Knight",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 155,
+                "include_cast_crew": true
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 4859
+        },
+        {
+          "user": "and how long is the sequel?",
+          "hit_recursion_limit": false,
+          "interrupted": false,
+          "answer": "The sequel, **The Dark Knight Rises**, runs for **165 minutes** (2 hours and 45 minutes).",
+          "tool_calls": [
+            {
+              "name": "search_titles",
+              "args": {
+                "query": "The Dark Knight Rises",
+                "limit": 10,
+                "offset": 0
+              }
+            },
+            {
+              "name": "get_title_details",
+              "args": {
+                "title_id": 49026,
+                "include_cast_crew": false
+              }
+            }
+          ],
+          "agent_steps": 3,
+          "tokens": 7368
+        }
+      ]
+    }
+  ]
+}

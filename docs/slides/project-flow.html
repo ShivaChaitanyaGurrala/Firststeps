@@ -596,7 +596,7 @@
         <li>Nesting comes from the Python call stack, so retrieve and generate run inside one <code>@traceable</code> function per case.</li>
         <li>Every trace carries the retrieval config snapshot: chunk size, fetch_k, top_n, models.</li>
         <li>Each <code>evaluate()</code> run gets its own project; name it with <code>experiment_prefix</code>.</li>
-        <li>The agent logs to its own <code>AGENT_LANGSMITH_PROJECT</code>.</li>
+        <li>One agent turn is one trace across agent → mcp_server → rag/data_service (<code>langsmith-trace</code> + <code>baggage</code>); turns group by <code>thread_id</code>.</li>
       </ul>
     </div>
   </section>
@@ -612,8 +612,8 @@
     <h2 class="slide__heading reveal">Step 1 is done; step 2 has a passing eval baseline</h2>
     <ol class="steps reveal">
       <li><b>1</b><span>F1 ReAct loop<small>tools node, conditional edge, checkpointer param</small></span><span class="chip ok">done</span></li>
-      <li class="now"><b>2</b><span>Router shell + CLI + first eval<small>eval, prompt v2, search filters + prompt v3 done · left: directors field</small></span><span class="chip now">in progress</span></li>
-      <li><b>3</b><span>Guardrails + memory<small>durable checkpointer, approval_node, within_budget, wrap_untrusted</small></span><span class="chip info">next</span></li>
+      <li class="now"><b>2</b><span>Router shell + CLI + first eval<small>eval, prompt v2, filters + v3, cross-service tracing done · left: directors field</small></span><span class="chip now">in progress</span></li>
+      <li><b>3</b><span>Guardrails + memory<small>durable checkpointer, check_input, approval_node, within_budget, wrap_untrusted</small></span><span class="chip info">next</span></li>
       <li><b>4</b><span>F2 backend<small>search_people, get_person_filmography, collection filter</small></span><span class="chip info">todo</span></li>
       <li><b>5</b><span>F2 plan_execute + router stage 2<small>planner, Send fan-out, plan-level approval</small></span><span class="chip info">todo</span></li>
       <li><b>6</b><span>F3 backend<small>list_ratings, remove_from_list</small></span><span class="chip info">todo</span></li>
@@ -649,7 +649,7 @@
       <li>Always return <code>directors</code> from <code>get_title_details</code>; measure tokens as <code>react-v2t-a/b</code>.</li>
       <li>Run prompt v2 on the 16-case set: do the filter cases need prompt v3 or only the new tool?</li>
       <li>Add harder cases: long conversations, duplicate titles, large casts.</li>
-      <li>Start step 3: approval_node, within_budget + finalize, wrap_untrusted, then compact_history.</li>
+      <li>Start step 3: check_input, approval_node, within_budget + finalize, wrap_untrusted, then compact_history.</li>
       <li>Pick the checkpointer on a real reason and note it in <code>memory.py</code>.</li>
     </ol>
     <p class="slide__meta reveal"><span>Ground rule from M4</span><span>eval before tuning · ±0.02 noise · tool output is untrusted</span></p>

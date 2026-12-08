@@ -36,6 +36,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 from langchain_core.tools import BaseTool, StructuredTool
+from langsmith.run_helpers import get_current_run_tree
 from mcp import Client
 from mcp.types import CallToolResult
 
@@ -48,6 +49,15 @@ def _text_of(result: CallToolResult) -> str:
     13 tools return those today."""
     parts = [block.text for block in result.content if getattr(block, "text", None)]
     return "\n".join(parts)
+
+
+def _trace_meta() -> dict[str, str] | None:
+    """The current LangSmith run as `langsmith-trace` + `baggage` entries for
+    the MCP request's `_meta`, so mcp_server (and the services behind it)
+    continue THIS trace instead of starting their own. None when nothing is
+    being traced. See mcp_server/tracing.py for the receiving side."""
+    run = get_current_run_tree()
+    return run.to_headers() if run is not None else None
 
 
 def _make_tool_call(client: Client, tool_name: str) -> Callable[..., Awaitable[Any]]:
@@ -65,6 +75,7 @@ def _make_tool_call(client: Client, tool_name: str) -> Callable[..., Awaitable[A
             tool_name,
             kwargs,
             read_timeout_seconds=settings.mcp_timeout_seconds,
+            meta=_trace_meta(),  # distributed tracing, see _trace_meta
         )
         if result.is_error:
             # Return, don't raise: the model reads this and can fix its

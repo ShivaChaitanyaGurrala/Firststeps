@@ -207,8 +207,14 @@ outermost compiled graph gets a checkpointer; subgraphs inherit it.
    F1 eval cases → runtime/year filters + tool-description pass (backend) →
    re-measure. ✅ except the always-returned `directors` field (filters,
    prompt v3 and the re-measure are done: see the README's Agent evals).
-3. **Guardrails + memory**: durable checkpointer decision → `approval_node`
-   (per-call) → `within_budget` → `wrap_untrusted` → give ReAct all tools.
+   **Cross-service tracing** ✅ (2026-12-08): one agent turn is one LangSmith
+   trace across agent → mcp_server → rag_service/data_service (trace headers
+   ride MCP `_meta`, then HTTP headers; see `mcp_server/tracing.py`).
+3. **Guardrails + memory**: durable checkpointer decision → `check_input`
+   (input screen as its own node BEFORE the router, so off-topic or
+   injection-style requests never reach an agent; its own span in the trace
+   and its own eval cases) → `approval_node` (per-call) → `within_budget` →
+   `wrap_untrusted` → give ReAct all tools.
 4. **F2 backend**: `search_people`, `get_person_filmography`, collection
    filter, `list_lists`/`get_list`.
 5. **F2 / plan_execute**: state, planner, parallel executor (`Send`),

@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from data_service.rate_limit import RateLimiter
+from data_service.tracing import ContinueTraceMiddleware
 from data_service.routers import (
     lists,
     people,
@@ -14,6 +15,7 @@ from data_service.routers import (
 from data_service.services.exceptions import NotFoundError
 
 app = FastAPI(title="TMDB Local Data Service", version="0.1.0")
+app.add_middleware(ContinueTraceMiddleware)
 
 # Generous on purpose — a solo-user local dev lab shouldn't trip this
 # during normal manual testing / Inspector use. See rate_limit.py's

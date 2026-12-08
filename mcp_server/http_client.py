@@ -47,6 +47,7 @@ import errors
 import schemas
 
 from config import settings
+from tracing import inject_trace_headers
 from typing import Any
 
 import httpx
@@ -79,7 +80,10 @@ def _validate_list(adapter: TypeAdapter, data: Any) -> list[dict[str, Any]]:
 
 class DataServiceClient:
     def __init__(self) -> None:
-        self._client = httpx.Client(base_url=settings.data_service_base_url)
+        self._client = httpx.Client(
+            base_url=settings.data_service_base_url,
+            event_hooks={"request": [inject_trace_headers]},  # tracing.py
+        )
 
     def _post_idempotent(self, path: str, json_body: dict[str, Any]) -> httpx.Response:
         """POST with retries on transient connection failures. Only for

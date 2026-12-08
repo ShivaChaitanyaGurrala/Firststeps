@@ -38,6 +38,10 @@ and test that transport with an HTTP-capable MCP client/Inspector session.
 
 from mcp_instance import mcp
 from config import settings
+from tracing import LangSmithTraceMiddleware
+
+# Continue the agent's LangSmith trace on every tools/call (tracing.py).
+mcp.middleware.append(LangSmithTraceMiddleware())
 
 import tools.catalog_tools
 import tools.sync_tools

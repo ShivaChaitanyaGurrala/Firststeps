@@ -13,6 +13,7 @@ import schemas
 
 from config import settings
 from http_client import _validate_model
+from tracing import inject_trace_headers
 
 import httpx
 
@@ -25,7 +26,9 @@ _TIMEOUT = httpx.Timeout(20.0, connect=2.0)
 class RagServiceClient:
     def __init__(self) -> None:
         self._client = httpx.Client(
-            base_url=settings.rag_service_base_url, timeout=_TIMEOUT
+            base_url=settings.rag_service_base_url,
+            timeout=_TIMEOUT,
+            event_hooks={"request": [inject_trace_headers]},  # tracing.py
         )
 
     def search_reviews(
